@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html ⚡="" amp="">
+  <head><meta charset="utf-8"><script async src="https://cdn.ampproject.org/v0.js"></script>
+    
+<meta name="pinterest" content="nopin">
+<meta name="viewport" content="width=device-width,minimum-scale=1,initial-scale=1">
+<meta name="theme-color" content="#263238">
+
+<meta name="generator" content="Hugo 0.91.2">
+
+<link rel="apple-touch-icon" href="https://blog.mgechev.com/images/logo.png">
+
+
+<link rel="canonical" href="https://blog.mgechev.com/2026/12/09/gpui-vs-egui/">
+
+
+    
+    <style amp-custom=""></style>
+    
+    <title>Comparing egui and GPUI for a Desktop Music App - Minko Gechev&apos;s blog</title>
+    <style amp-boilerplate="">body{-webkit-animation:-amp-start 8s steps(1,end) 0s 1 normal both;-moz-animation:-amp-start 8s steps(1,end) 0s 1 normal both;-ms-animation:-amp-start 8s steps(1,end) 0s 1 normal both;animation:-amp-start 8s steps(1,end) 0s 1 normal both}@-webkit-keyframes -amp-start{from{visibility:hidden}to{visibility:visible}}@-moz-keyframes -amp-start{from{visibility:hidden}to{visibility:visible}}@-ms-keyframes -amp-start{from{visibility:hidden}to{visibility:visible}}@-o-keyframes -amp-start{from{visibility:hidden}to{visibility:visible}}@keyframes -amp-start{from{visibility:hidden}to{visibility:visible}}</style><noscript><style amp-boilerplate="">body{-webkit-animation:none;-moz-animation:none;-ms-animation:none;animation:none}</style></noscript>
+    
+    <script async custom-element="amp-analytics" src="https://cdn.ampproject.org/v0/amp-analytics-0.1.js"></script>
+    
+    
+<meta name="description" content="Over the past week I&amp;rsquo;ve been building Guitarist Tools to improve my guitar practice routine &#x2014; exercises, a 64-bar tab editor, stem playback, and Neural Amp Modeler (NAM) processing.I started with Tauri and React so I could ship across desktop and the web from one codebase while keeping the audio DSP in Rust. After a while, though, I noticed dropped frames and inconsistent UI latency on dense screens. To see what a native Rust renderer would buy me, I prototyped the same heavy screen in egui and GPUI and benchmarked them against Tauri.">
+
+<meta property="og:title" content="Comparing egui and GPUI for a Desktop Music App - Minko Gechev&apos;s blog">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://blog.mgechev.com/2026/12/09/gpui-vs-egui/">
+<meta property="og:site_name" content="Minko Gechev&apos;s blog">
+<meta property="og:description" content="Over the past week I&amp;rsquo;ve been building Guitarist Tools to improve my guitar practice routine &#x2014; exercises, a 64-bar tab editor, stem playback, and Neural Amp Modeler (NAM) processing.I started with Tauri and React so I could ship across desktop and the web from one codebase while keeping the audio DSP in Rust. After a while, though, I noticed dropped frames and inconsistent UI latency on dense screens. To see what a native Rust renderer would buy me, I prototyped the same heavy screen in egui and GPUI and benchmarked them against Tauri.">
+<meta property="og:locale" content="ja_JP">
+
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="Minko Gechev&apos;s blog">
+<meta name="twitter:url" content="https://blog.mgechev.com/2026/12/09/gpui-vs-egui/">
+<meta name="twitter:title" content="Comparing egui and GPUI for a Desktop Music App - Minko Gechev&apos;s blog">
+<meta name="twitter:description" content="Over the past week I&amp;rsquo;ve been building Guitarist Tools to improve my guitar practice routine &#x2014; exercises, a 64-bar tab editor, stem playback, and Neural Amp Modeler (NAM) processing.I started with Tauri and React so I could ship across desktop and the web from one codebase while keeping the audio DSP in Rust. After a while, though, I noticed dropped frames and inconsistent UI latency on dense screens. To see what a native Rust renderer would buy me, I prototyped the same heavy screen in egui and GPUI and benchmarked them against Tauri.">
+
+
+<script type="application/ld+json">
+  {
+    "@context": "http://schema.org",
+    "@type": "NewsArticle",
+    "mainEntityOfPage": {
+      "@type": "WebPage",
+      "@id":"https:\/\/blog.mgechev.com\/"
+    },
+    "headline": "Comparing egui and GPUI for a Desktop Music App - Minko Gechev\u0027s blog",
+    "datePublished": "2026-12-09T00:00:00JST",
+    "dateModified": "2026-12-09T00:00:00JST",
+    "author": {
+      "@type": "Person",
+      "name": "Minko Gechev\u0027s blog"
+    },
+    "publisher": {
+      "@type": "Organization",
+      "name": "Minko Gechev\u0027s blog",
+      "logo": {
+        "@type": "ImageObject",
+        "url": "https:\/\/blog.mgechev.com\/images/logo.png",
+        "width": 600,
+        "height": 60
+      }
+    },
+    "description": "Over the past week I\u0026rsquo;ve been building Guitarist Tools to improve my guitar practice routine — exercises, a 64-bar tab editor, stem playback, and Neural Amp Modeler (NAM) processing.\nI started with Tauri and React so I could ship across desktop and the web from one codebase while keeping the audio DSP in Rust. After a while, though, I noticed dropped frames and inconsistent UI latency on dense screens. To see what a native Rust renderer would buy me, I prototyped the same heavy screen in egui and GPUI and benchmarked them against Tauri."
+  }
+</script>
+
+
+    <style amp-custom="">
+      html { font-size: 18px;}@media (max-width: 768px) { html { font-size: 15px; }}body { font-family: Lato,'Hiragino Kaku Gothic Pro',メイリオ,Meiryo,sans-serif; font-size: inherit; margin: 0; color: #263238;}html, body { margin: 0;}a { text-decoration: none; color: #e91e63;}p { margin: 0;}ul,ol { margin: 0; padding: 0;}h1, h2, h3, h4, h5, h6 { margin: 0; font-weight: 700;}h1 { font-size: 1.8rem; line-height: 2rem; margin: 1.5rem 0; }h2 { font-size: 1.4rem; line-height: 2rem; margin: 1.5rem 0; }h3 { font-size: 1.2rem; line-height: 1.5rem; margin: 1.5rem 0; }h4, h5, h6 { font-size: 1rem; line-height: 1.5rem; margin: 1.5rem 0; }.clearfix::after { content: ''; display: block; clear: both;}main { display: block;}/* Layouts */.l-header { padding: .5rem 0; margin-bottom: 2rem; border-bottom: 1px dashed #cfd8dc; text-align: center;}.l-footer { font-size: .8rem; padding: 1rem 0; border-top: 1px dashed #cfd8dc;}.l-container { max-width: 42rem; margin: 0 auto; padding: 0 1rem;}/* Parts:logo */.p-logo { font-family: Lobster, cursive;}.p-logo a { color: #000; font-size: 1.6rem; line-height: 2rem;}/* Parts:section */section { border-top: 2px solid #eceff1; padding: 1.5rem 0;}section>header { text-transform: uppercase; font-weight: 700; margin-bottom: 2rem; text-align: center;}section>header span { display: inline-block; background-color: #000; color: #fff; letter-spacing: 3px; font-size: .7rem; padding: .5rem .75rem;}/* Parts:facts */.p-facts { list-style: none; font-size: .8rem; margin-bottom: 1rem;}.p-facts:last-child { margin-bottom: 0;}.p-facts li { display: inline-block; margin-right: .5rem; text-transform: uppercase;}.p-facts li header { margin-bottom: .25rem; font-weight: 700;}.p-facts li header a { color: #000; text-decoration: underline;}.p-facts li li { display: inline-block; margin-right: .5rem;}.p-facts li li::after { content: ',';}.p-facts li li:last-child::after { content: '';}/* Parts:crumb */.p-crumb { list-style: none; margin-bottom: 1rem; font-size: .8rem; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;}.p-crumb:last-child { margin-bottom: 0;}.p-crumb li { display: inline;}.p-crumb li::after { content: '›'; margin: 0 .5rem;}.p-crumb li:last-child::after { content: '';}/* Parts:page-title */.p-page-title { margin-bottom: 2rem;}.p-page-title .title { margin-bottom: .5rem;}/* Parts:share */.p-share { margin-bottom: 1.5rem;}.p-share a { display: inline-block; text-align: center; padding: .5rem .5rem; margin-right: .25rem; font-size: .6rem; background-color: #eceff1; font-weight: 700k}.p-share a.ht { color: #00a4de; }.p-share a.fb { color: #3b5998; }.p-share a.tw { color: #1da1f2; }.p-share a.gp { color: #dd4b39; }.p-share a.ln { color: #00c300; }.p-share a.ht::before { content: 'Hatena'; }.p-share a.fb::before { content: 'Facebook'; }.p-share a.tw::before { content: 'Twitter'; }.p-share a.gp::before { content: 'Google+'; }.p-share a.ln::before { content: 'LINE'; }/* Parts:terms */.p-terms { padding-left: 2rem;}/* Parts:paginator */.p-paginator { text-align: center; margin-bottom: 3rem; padding-top: 2rem;}.p-paginator a { display: inline-block; border: 2px solid #eceff1; color: #263238; line-height: 2rem; padding: 0 1rem;}/* Parts:article */.p-articles { list-style: none;}.p-articles>li { margin-bottom: 1.5rem; padding-bottom: 1.5rem; border-bottom: 1px dashed #cfd8dc;}.p-articles>li:last-child { border-bottom: none; padding-bottom: 0;}.p-articles.thin>li { margin-bottom: 1rem; padding-bottom: 1rem;}article .article-header { display: table-cell; height: 6rem; vertical-align: middle;}article .title { margin: 0; margin-bottom: .5rem; font-size: 1.4rem; line-height: 2rem;}article .title a { color: #000;}article .header-wrapper { margin-bottom: 1.5rem;}article .thumbnail { display: none;}article .summary { margin-bottom: 1.5rem;}article .readmore { text-align: center;}article .readmore a { font-size: .8rem; color: #000; text-decoration: underline;}article.li.sm .header-wrapper { margin-bottom: 0;}.article-body h2 { padding: 1rem 0; border-bottom: 2px solid #eceff1;}.article-body h2:first-child { margin-top: 0; }.article-body h3 { color: #cddc39;}.article-body h4 { border-left: solid .25rem #cddc39; padding: 0 .5rem;}.article-body p { margin: 1.5rem 0; line-height: 1.5rem;}.article-body a { text-decoration: underline;}.article-body ul,.article-body ol { padding-left: 1.5rem;}.article-body code { display: inline-block; font-family: Menlo, consolas, monospace; background-color: #eceff1; font-size: .8rem; padding: 0 .5rem; line-height: 1.5rem;}.article-body pre { margin: 1.5rem 0; padding: 1.5rem; font-size: .8rem; background-color: #263238; color: #fff; overflow: auto;}.article-body pre code { background-color: transparent;}.article-body blockquote { margin: 1.5rem 0; padding: .5rem 0; font-size: .8rem; border-top: 1px solid #eceff1; border-bottom: 1px solid #eceff1; color: #607d8b;}.article-body blockquote p { margin: .5rem 0; line-height: 1rem;}.article-body strong { box-shadow: 0 -.5rem 0 0 #f06292 inset;}.article-body em { font-style: normal; font-weight: 700; color: #ff5722;}.article-body figure { margin: 1.5rem -2rem; }.article-body figure.left,.article-body figure.right { width: 15rem; height: 12rem; margin-top: 0; margin-left: 0; margin-right: 0;}.article-body figure.left { float: left; margin-right: 1rem; margin-left: -2rem; }.article-body figure.right { float: right; margin-left: 1rem; margin-right: -2rem; }@media (max-width: 768px) { .article-body figure { margin: 1.5rem -1rem; } .article-body figure.left, .article-body figure.right { float: none; margin: 0 -1rem; width: auto; height: auto; }}.article-body figcaption { padding: .5rem 0; font-size: .8rem; text-align: center;}.article-body figcaption a { color: #263238;}img { max-width: 100%;}
+
+      
+    </style>
+  </head>
+
+  <body>
+    
+    
+    <amp-analytics type="googleanalytics" id="analytics1">
+      <script type="application/json">
+        {
+          "vars": {
+            "account": "UA-18060688-3"
+          },
+          "triggers": {
+            "trackPageview": {
+              "on": "visible",
+              "request": "pageview"
+            }
+          }
+        }
+      </script>
+    </amp-analytics>
+    
+    
+
+    <header class="l-header">
+      <div class="l-container">
+        <div class="h-logo p-logo">
+          <a href="https://blog.mgechev.com/" class="h-logo">Minko Gechev&apos;s blog</a>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      
+<div class="l-container">
+  <article class="single article-9ec7d5759fa6e6506030d21f87a987e8">
+  <div class="header-wrapper">
+    <a href="https://blog.mgechev.com/2026/12/09/gpui-vs-egui/" class="thumbnail" title="Comparing egui and GPUI for a Desktop Music App"></a>
+    <header class="article-header">
+      <div class="clearfix">
+        <h1 class="title">Comparing egui and GPUI for a Desktop Music App</h1>
+        <ul class="p-facts">
+          <li><time datetime="2026-12-09T00:00:00JST">Dec 9, 2026</time></li>
+          <li><a href="https://blog.mgechev.com/post/">post</a></li>
+          
+        </ul>
+      </div>
+    </header>
+  </div>
+
+  <aside class="p-share">
+  <a href="http://www.facebook.com/sharer.php?u=https%3a%2f%2fblog.mgechev.com%2f2026%2f12%2f09%2fgpui-vs-egui%2f&amp;t=Comparing%20egui%20and%20GPUI%20for%20a%20Desktop%20Music%20App" title="Facebook&#x3067;&#x30B7;&#x30A7;&#x30A2;" class="fb" target="_blank" rel="nofollow"></a>
+  <a href="http://twitter.com/intent/tweet?url=https%3a%2f%2fblog.mgechev.com%2f2026%2f12%2f09%2fgpui-vs-egui%2f&amp;text=Comparing%20egui%20and%20GPUI%20for%20a%20Desktop%20Music%20App&amp;tw_p=tweetbutton" title="Twitter&#x3067;&#x30B7;&#x30A7;&#x30A2;" class="tw" target="_blank" rel="nofollow"></a>
+  <a href="https://plus.google.com/share?url=https%3a%2f%2fblog.mgechev.com%2f2026%2f12%2f09%2fgpui-vs-egui%2f" title="Google Plus&#x3067;&#x30B7;&#x30A7;&#x30A2;" class="gp" target="_blank" rel="nofollow"></a>
+</aside>
+
+
+  <div class="article-body"><p>Over the past week I&#x2019;ve been building <a href="https://guitarist.tools">Guitarist Tools</a> to improve my guitar practice routine &#x2014; exercises, a 64-bar tab editor, stem playback, and Neural Amp Modeler (NAM) processing.</p>
+<p>I started with Tauri and React so I could ship across desktop and the web from one codebase while keeping the audio DSP in Rust. After a while, though, I noticed dropped frames and inconsistent UI latency on dense screens. To see what a native Rust renderer would buy me, I prototyped the same heavy screen in <strong>egui</strong> and <strong>GPUI</strong> and benchmarked them against Tauri.</p>
+<h2 id="the-benchmark">The Benchmark</h2>
+<p>I rendered a Song Studio with a master waveform, 5 stereo stem lanes (<code>1,440</code> waveform bars, live meters, moving playhead), and a 64-bar 16th-note tab editor (<code>1,024</code> columns, <code>1,536+</code> notes with bends, slurs, vibrato, and double beams).</p>
+<p><amp-img src="/images/gpui-vs-egui/studio-benchmark.png" alt="Song Studio and 64-bar tab editor benchmark scene"></amp-img></p>
+<p>I ran <strong>10 round-robin trials</strong> (<code>120</code> frames per scenario, <code>1,200</code> measured frames per engine) in <code>--release</code> mode at <code>1440&#xD7;900 @ 2&#xD7;</code> on an Apple M1 Pro:</p>
+<p><amp-img src="/images/gpui-vs-egui/benchmark-chart.png" alt="GPUI vs egui vs Tauri 10-trial benchmark chart"></amp-img></p>
+<p>Both native renderers stay under <code>1 ms</code> &#x2014; well inside an <code>8.33 ms</code> 120 Hz budget across all 10 runs. <strong>GPUI</strong> leads playback (<code>0.79 ms</code>) and uses <strong>15&#xD7; less RAM</strong> than React DOM (<code>57.4 MB</code> vs <code>870.7 MB</code>, which peaked past <code>1 GB</code> across <code>16,520</code> DOM nodes). <strong>egui</strong> slightly beats GPUI on rapid authoring (<code>0.78 ms</code>, <code>0.11 ms</code> pure CPU UI pass). Moving just the heavy view to a WebView <code>&lt;canvas&gt;</code> drops median draw time to <code>0.40 ms</code> and cuts RAM ~2.7&#xD7;, though <code>p99</code> tails still spike around <code>16 ms</code>.</p>
+<h2 id="conclusion">Conclusion</h2>
+<p>A native renderer is faster and lighter, no question &#x2014; though it still comes with trade-offs around ecosystem maturity, accessibility, and web parity.</p>
+<p>The nice part is that rewrites in the age of AI are relatively cheap. As I wrote in <a href="https://blog.mgechev.com/2025/10/20/generative-development/">Generative Development</a>, you don&#x2019;t have to guess anymore &#x2014; you can build working prototypes, run the benchmarks, and decide from real data.</p>
+</div>
+
+  <aside class="p-share">
+  <a href="http://www.facebook.com/sharer.php?u=https%3a%2f%2fblog.mgechev.com%2f2026%2f12%2f09%2fgpui-vs-egui%2f&amp;t=Comparing%20egui%20and%20GPUI%20for%20a%20Desktop%20Music%20App" title="Facebook&#x3067;&#x30B7;&#x30A7;&#x30A2;" class="fb" target="_blank" rel="nofollow"></a>
+  <a href="http://twitter.com/intent/tweet?url=https%3a%2f%2fblog.mgechev.com%2f2026%2f12%2f09%2fgpui-vs-egui%2f&amp;text=Comparing%20egui%20and%20GPUI%20for%20a%20Desktop%20Music%20App&amp;tw_p=tweetbutton" title="Twitter&#x3067;&#x30B7;&#x30A7;&#x30A2;" class="tw" target="_blank" rel="nofollow"></a>
+  <a href="https://plus.google.com/share?url=https%3a%2f%2fblog.mgechev.com%2f2026%2f12%2f09%2fgpui-vs-egui%2f" title="Google Plus&#x3067;&#x30B7;&#x30A7;&#x30A2;" class="gp" target="_blank" rel="nofollow"></a>
+</aside>
+
+
+  <footer class="article-footer">
+    <section>
+      <ol class="p-crumb">
+        <li><a href="https://blog.mgechev.com/">Minko Gechev&apos;s blog</a></li>
+        
+        <li itemscope="" itemtype="http://data-vocabulary.org/Breadcrumb"><a href="https://blog.mgechev.com/post/" itemprop="url"><span itemprop="title">post</span></a></li>
+        
+        <li>Comparing egui and GPUI for a Desktop Music App</li>
+      </ol>
+
+      
+      
+      
+      <ul class="p-facts">
+        <li>
+          <header><a href="https://blog.mgechev.com/categories/">categories</a></header>
+          <ul>
+            
+            <li><a href="https://blog.mgechev.com/categories/Rust/">Rust</a></li>
+            
+            <li><a href="https://blog.mgechev.com/categories/Performance/">Performance</a></li>
+            
+            <li><a href="https://blog.mgechev.com/categories/UI/">UI</a></li>
+            
+          </ul>
+        </li>
+      </ul>
+      
+      
+      
+      <ul class="p-facts">
+        <li>
+          <header><a href="https://blog.mgechev.com/tags/">tags</a></header>
+          <ul>
+            
+            <li><a href="https://blog.mgechev.com/tags/Rust/">Rust</a></li>
+            
+            <li><a href="https://blog.mgechev.com/tags/GPUI/">GPUI</a></li>
+            
+            <li><a href="https://blog.mgechev.com/tags/egui/">egui</a></li>
+            
+            <li><a href="https://blog.mgechev.com/tags/Tauri/">Tauri</a></li>
+            
+            <li><a href="https://blog.mgechev.com/tags/Performance/">Performance</a></li>
+            
+          </ul>
+        </li>
+      </ul>
+      
+      
+    </section>
+  </footer>
+</article>
+
+
+
+  
+  
+  <section>
+    <header><span>Latests</span></header>
+    <ul class="p-articles thin">
+      <li><article class="li sm article-b1181fbf098e6958d1c6a06a24f0693d">
+  <div class="header-wrapper">
+    <a href="https://blog.mgechev.com/2026/03/14/skillgrade/" class="thumbnail" title="skill grade"></a>
+    <header class="article-header">
+      <div class="clearfix">
+        <h2 class="title"><a href="https://blog.mgechev.com/2026/03/14/skillgrade/">skill grade</a></h2>
+        <ul class="p-facts">
+          <li><time datetime="2026-03-14T00:00:00JST">Mar 14, 2026</time></li>
+          <li><a href="https://blog.mgechev.com/post/">post</a></li>
+          
+        </ul>
+      </div>
+    </header>
+  </div>
+</article>
+</li><li><article class="li sm article-340fb4aea262af61378014c7b1ef9c5a">
+  <div class="header-wrapper">
+    <a href="https://blog.mgechev.com/2026/02/26/skill-eval/" class="thumbnail" title="Unit Tests for AI Agent Skills"></a>
+    <header class="article-header">
+      <div class="clearfix">
+        <h2 class="title"><a href="https://blog.mgechev.com/2026/02/26/skill-eval/">Unit Tests for AI Agent Skills</a></h2>
+        <ul class="p-facts">
+          <li><time datetime="2026-02-26T00:00:00JST">Feb 26, 2026</time></li>
+          <li><a href="https://blog.mgechev.com/post/">post</a></li>
+          
+        </ul>
+      </div>
+    </header>
+  </div>
+</article>
+</li><li><article class="li sm article-4cbaa94664b4766397bad65b0438c48f">
+  <div class="header-wrapper">
+    <a href="https://blog.mgechev.com/2025/11/07/you-should-care-about-ai/" class="thumbnail" title="You Should Care About AI"></a>
+    <header class="article-header">
+      <div class="clearfix">
+        <h2 class="title"><a href="https://blog.mgechev.com/2025/11/07/you-should-care-about-ai/">You Should Care About AI</a></h2>
+        <ul class="p-facts">
+          <li><time datetime="2025-11-07T00:00:00JST">Nov 7, 2025</time></li>
+          <li><a href="https://blog.mgechev.com/post/">post</a></li>
+          
+        </ul>
+      </div>
+    </header>
+  </div>
+</article>
+</li>
+    </ul>
+  </section>
+  
+</div>
+
+
+    </main>
+
+    
+
+    <footer class="l-footer">
+      <div class="l-container">
+        <p><span class="h-logo">&#xA9; Minko Gechev&apos;s blog</span></p>
+      </div>
+    </footer>
+
+    <a href="#" class="p-movetop" title="&#x30DA;&#x30FC;&#x30B8;&#x4E0A;&#x90E8;&#x3078;&#x623B;&#x308B;" rel="nofollow"></a>
+  </body>
+</html>
+
