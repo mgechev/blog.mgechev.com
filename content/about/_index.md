@@ -24,7 +24,7 @@ Hey, I'm
 </code></pre></div>
 
 <ul>
-  <li>Lead for Web frameworks at Google</li>
+  <li>Lead for Web & multiplatform AI development at Google</li>
   <li>Awarded by Google and the President of Bulgaria for the impact of my open source projects</li>
   <li>Based in San Francisco, California 🇺🇸 and Sofia, Bulgaria 🇧🇬</li>
   <li>You can contact me at <strong>minko at gechev dot io</strong></li>
@@ -45,16 +45,21 @@ A few of my open source projects:
 ### Selected
 
 <div class="top-projects">
-  <a href="http://revive.run"><img src="/images/about/revive.png"></a>
-  <a href="http://angular.dev/"><img src="/images/about/angular-new.gif"></a>
+  <a href="https://revive.run"><img src="/images/about/revive.png"></a>
+  <a href="https://angular.dev/"><img src="/images/about/angular-new.gif"></a>
   <a href="http://guessjs.com"><img src="/images/about/guess.png"></a>
 </div>
 
 ### Popular
 
+- [Skills Best Practices](https://github.com/mgechev/skills-best-practices)
+- [Skillgrade](https://github.com/mgechev/skillgrade)
+- [Angular Performance Checklist](https://github.com/mgechev/angular-performance-checklist)
+- [Google Interview Preparation Problems](https://github.com/mgechev/google-interview-preparation-problems)
+- [injection-js](https://github.com/mgechev/injection-js)
 - [Codelyzer](https://github.com/mgechev/codelyzer)
-- [Angular DevTools](https://angular.io/devtools)
-- [The official Angular style guide](https://angular.io/styleguide)
+- [Angular DevTools](https://angular.dev/tools/devtools)
+- [The official Angular style guide](https://angular.dev/style-guide)
 - [The first AngularJS style guide](https://github.com/mgechev/angularjs-style-guide)
 - [angular-seed](https://github.com/mgechev/angular-seed)
 - [Collection of algorithms and data-structures](https://github.com/mgechev/javascript-algorithms)
@@ -63,10 +68,19 @@ A few of my open source projects:
 
 ### Others
 
+#### AI & Agents
+
+- [Context Inspector - inspect how an AI agent's context evolves over time](https://github.com/mgechev/context-inspector)
+- [revolt-llm - experimental LLM-first web framework](https://github.com/mgechev/revolt-llm)
+- [guitar-ml - ML utilities for mapping live guitar playing to the fretboard](https://github.com/mgechev/guitar-ml) [visualization here](https://mgechev.github.io/visualizations/guitar_ml/)
+
 #### Angular
 
 - [Angular](https://angular.dev/)
-- [Angular DevTools - developer tools for Angular](https://angular.io/devtools)
+- [Angular DevTools - developer tools for Angular](https://angular.dev/tools/devtools)
+- [ngx-quicklink - Quicklink prefetching strategy for the Angular router](https://github.com/mgechev/ngx-quicklink)
+- [ngx-hover-preload - preload Angular lazy-loaded routes on hover](https://github.com/mgechev/ngx-hover-preload)
+- [ngast - static AST parser for Angular projects](https://github.com/mgechev/ngast)
 - [ngrev - reverse engineering for Angular applications](https://github.com/mgechev/ngrev)
 - [ngworld](https://github.com/mgechev/ngworld) [demo here](https://mgechev.github.io/ngworld/)
 - [Angular AOP - a framework for aspect-oriented programming with AngularJS](https://github.com/mgechev/angular-aop)
@@ -86,6 +100,9 @@ A few of my open source projects:
 
 #### Other
 
+- [revolt - minimal fine-grained reactive framework in ~200 lines of code](https://github.com/mgechev/revolt)
+- [tiny-compiler - tiny evaluator and compiler of arithmetic expressions](https://github.com/mgechev/tiny-compiler)
+- [jscapture - client-side JavaScript screen recording and capturing](https://github.com/mgechev/jscapture)
 - [plainvm](http://plainvm.mgechev.com/)
 - [DistrElang - a programming language with distributed callstack](https://github.com/mgechev/DistrElang)
 - [aspect.js - Library for aspect-oriented programming in JavaScript](https://github.com/mgechev/aspect.js)
@@ -103,6 +120,9 @@ A few of my open source projects:
 
 ### Interviews
 
+- [Angular: The Documentary | An origin story (CultRepo / Honeypot)](https://www.youtube.com/watch?v=cRC9DlH45lA)
+- [DEV.BG Job Board Talks, Ep. 107: Как се промени работата на програмистите през последната година? (BG)](https://www.youtube.com/watch?v=nQauFrDEYF4)
+- [DEV.BG Job Board Talks, Ep. 84: Софтуер, амбиция и постоянство (BG)](https://www.youtube.com/watch?v=Kq4QxbPxxlM)
 - [The Power of Open Source Explained by Google Angular Lead Minko Gechev](https://therecursive.com/the-power-of-open-source-explained-by-google-angular-expert-minko-gechev/)
 - [Beautiful Code - Forbes (BG)](https://forbesbulgaria.com/2020/03/30/%d0%ba%d1%80%d0%b0%d1%81%d0%b8%d0%b2-%d0%ba%d0%be%d0%b4/)
 - [Flying People - Nova TV](https://www.youtube.com/watch?v=Pr_skdEnDsU)
@@ -125,6 +145,13 @@ A few of my open source projects:
 
 ### Podcasts
 
+- [Modern Web Podcast / This Dot Media - Improving AI Assisted Development with Minko Gechev](https://www.youtube.com/watch?v=8eiCXJpVRQE)
+- [The Weekly Dev's Brew - A Google Engineer's Honest Take on AI, Angular, and the Future of Your Career](https://www.wordman.dev/podcast/weekly-devs-brew-podcast-a-google-engineer-s-honest-take-on-ai-angular-and-the-future-of-your-career/)
+- [The Dev Life Ep. 3 - Inside Angular 20 with Minko Gechev](https://www.youtube.com/watch?v=QhfXXXzOD6g)
+- [Angular Master Podcast (AMP 67) - Minko Gechev on Angular 2025+](https://www.youtube.com/watch?v=65DFloDja_o)
+- [Angular Master Podcast (AMP 47) - Angular 17 & Modern Angular](https://music.youtube.com/podcast/2M17gRQbgfI)
+- [PodRocket - Angular in 2023 with Minko Gechev](https://podrocket.logrocket.com/angular-in-2023-repeat)
+- [Web Rush Ep. 124 - Angular Updates with Minko Gechev](https://webrush.io/episodes/episode-124-angular-updates-with-minko-gechev-I_4Vm0xi)
 - [Software Engineering Daily](https://softwareengineeringdaily.com/2021/11/05/angular-dev-tools-with-minko-gechev/)
 - [Modern Web Podcast - All About Compilers with Minko Gechev, Kristofer Baxter, Radoslav Kirov, Jake Dohm, and Rob Ocel](https://dev.to/modernweb/s06e3-modern-web-podcast-all-about-compilers-with-minko-gechev-kristofer-baxter-radoslav-kirov-jake-dohm-and-rob-ocel)
 - [Пътят до Google на Минко Гечев](https://zvuk.com/episode/85053464)
