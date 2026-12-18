@@ -1,6 +1,6 @@
 /** Interactive in-browser guitar-ml v4 live fretboard demo (demo WAV clips + live Mic/iRig). */
 
-import { BrowserGuitarV4Engine } from './onnx_engine.js';
+import { BrowserGuitarV4Engine } from './onnx_engine.js?v=2';
 import { mountCompactPipelineChart } from './pipeline_chart.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -90,13 +90,14 @@ function mountLiveDemo(root, assetBase) {
 
   const btnChords = el('button', 'gml-btn gml-btn-primary', '▶ Play Clean Electric Chords');
   const btnRiff = el('button', 'gml-btn', '▶ Play Electric Riff');
+  const btnNylon = el('button', 'gml-btn', '▶ Play Nylon Classical');
   const btnMic = el('button', 'gml-btn', '🎸 Use Mic / Audio Interface');
   const btnStop = el('button', 'gml-btn', '■ Stop');
-  btnChords.type = btnRiff.type = btnMic.type = btnStop.type = 'button';
+  btnChords.type = btnRiff.type = btnNylon.type = btnMic.type = btnStop.type = 'button';
   btnStop.disabled = true;
 
   const controls = el('div', 'gml-controls');
-  controls.append(btnChords, btnRiff, btnMic, btnStop, statusPill);
+  controls.append(btnChords, btnRiff, btnNylon, btnMic, btnStop, statusPill);
 
   const hero = el('div', 'gml-hero');
   const chordVal = el('div', 'gml-chord', '-');
@@ -237,7 +238,7 @@ function mountLiveDemo(root, assetBase) {
         let rms = 0;
         for (let i = snap.length - 4096; i < snap.length; i++) rms += snap[i] * snap[i];
         rms = Math.sqrt(rms / 4096);
-        if (rms > 0.005) {
+        if (rms > 0.0025) {
           const { frames, ms } = await engine.inferWindow(snap, sr, prevState);
           const latest = frames[frames.length - 1];
           if (latest) {
@@ -260,6 +261,7 @@ function mountLiveDemo(root, assetBase) {
 
   btnChords.addEventListener('click', () => runDemoClip('egdb_chords.wav', 'Clean Electric Chords'));
   btnRiff.addEventListener('click', () => runDemoClip('egdb_riff.wav', 'Electric Riff'));
+  btnNylon.addEventListener('click', () => runDemoClip('gaps_nylon.wav', 'Nylon Classical'));
   btnMic.addEventListener('click', startMicLive);
   btnStop.addEventListener('click', () => { stopAll(); statusPill.textContent = 'Stopped'; });
 }

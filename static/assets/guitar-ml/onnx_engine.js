@@ -86,7 +86,7 @@ export class BrowserGuitarV4Engine {
         if (!r.ok) throw new Error(`Failed to fetch basic_pitch.onnx (${r.status})`);
         return r.arrayBuffer();
       }),
-      fetch(`${this.assetBase}/guitar_v4_int8.onnx`).then((r) => {
+      fetch(`${this.assetBase}/guitar_v4_int8.onnx?v=2`).then((r) => {
         if (!r.ok) throw new Error(`Failed to fetch guitar_v4_int8.onnx (${r.status})`);
         return r.arrayBuffer();
       }),

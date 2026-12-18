@@ -68,7 +68,7 @@ Next, the 6-Harmonic CQT goes through a 2D ResNet (a convolutional neural networ
 
 At this stage, each frame has pitch and timbre clues, though the same note could still belong on different strings. That's where the Conformer comes in - a Transformer encoder with self-attention, feed-forward layers, and short `300 ms` temporal convolutions. It combines ResNet's harmonic timbre clues with what I've played over the past couple of seconds (self-attention) plus pick attacks and mutes (temporal convolutions) to decide which string and fret each note belongs on.
 
-I trained the 2D ResNet and the Conformer on open guitar datasets - **EGDB** (clean electric guitar DI) and **GuitarSet** (acoustic guitar) - and validated blind on **EGSet12** (an unseen electric guitar) to check that it generalizes to different pickups.
+I trained the models on open guitar datasets - **EGDB** (clean electric DI and amp), **GuitarSet** (steel-string acoustic), **IDMT-SMT-Guitar**, **GAPS** (mic'd nylon-string classical guitar, including Standard-E and Drop-D recordings), **Guitar-TECHS** (multi-mic electric DI, amp, and room captures), and **SynthTab** - and validated blind on **EGSet12** (an unseen electric guitar) and held-out GAPS nylon performances to make sure it generalizes across pickups, microphones, and string types.
 
 Once the sequence leaves the Conformer, lightweight output heads translate the internal representation into pitch probabilities, string onsets/offsets, and per-string fret scores. From there, a small Viterbi tracker blends `60%` Basic Pitch with `40%` of the model's pitch head, scores physically playable fingerings, and locks the displayed position so notes don't jump around on screen.
 
@@ -81,8 +81,12 @@ You can try one of the clean electric guitar clips below, or plug in a microphon
 <div id="gml-live-demo" class="gml-wrap" role="region" aria-label="Live in-browser guitar-ml fretboard demo"></div>
 
 <script type="module">
-import { initBlogGuitarMlWidgets } from '/assets/guitar-ml/live_demo.js';
+import { initBlogGuitarMlWidgets } from '/assets/guitar-ml/live_demo.js?v=2';
 initBlogGuitarMlWidgets('/assets/guitar-ml');
 </script>
+
+## Pushing accuracy further on desktop GPU
+
+After shipping the compact `5.7 MB` browser model above, I ran a series of follow-up experiments targeting the hardest failure modes - especially warm mic'd nylon strings where quiet sustain tails fade into room reverb and harmonic overtones trigger false positives. Replacing the plain 2D ResNet with a **2D Harmonic-Axial front-end** (causal delta-HCQT, a parallel `20 ms` Log-Mel attack stream, an explicit harmonic-shift mixer across `-12, -7, 0, +7, +12, +19, +24` semitones, frequency self-attention over all 48 frets, and dilated per-semitone temporal convolutions with `4.8 s` sustain memory) paired with a 6-layer RoPE Conformer and a stateful beam fretboard tracker pushed accuracy substantially higher. Ensembling three complementary architectures (`v9 + v8 + v6-C`) runs in **`45 ms`** per 2-second window on Apple Silicon MPS and reaches **`0.806` Note-Event Tab F1 / `0.869` Pitch F1** averaged across all four domains (`0.891 / 0.899` Frame Tab/MP on GuitarSet steel, `0.806 / 0.878` on blind EGSet12 electric, `0.833 / 0.869` Note F1 on EGDB DI, and `0.726 / 0.818` Note F1 on mic'd GAPS nylon).
 
 If you're curious about the internals - tensor shapes, attention maps, and how the Viterbi scoring behaves - you can explore the [full interactive pipeline visualization](https://mgechev.github.io/visualizations/guitar_ml/) or check out the code in [mgechev/guitar-ml](https://github.com/mgechev/guitar-ml).
