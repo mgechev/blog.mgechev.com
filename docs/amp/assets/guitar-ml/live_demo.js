@@ -1,6 +1,6 @@
-/** Interactive in-browser guitar-ml v4 live fretboard demo (demo WAV clips + live Mic/iRig). */
+/** Interactive in-browser guitar-ml live fretboard demo (demo WAV clips + live Mic/iRig). */
 
-import { BrowserGuitarV4Engine } from './onnx_engine.js?v=2';
+import { BrowserGuitarV4Engine } from './onnx_engine.js?v=3';
 import { mountCompactPipelineChart } from './pipeline_chart.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -86,7 +86,7 @@ function mountLiveDemo(root, assetBase) {
   let micRunning = false;
   const tabHistory = [];
 
-  const statusPill = el('span', 'gml-pill', 'Ready (loads 5.9 MB ONNX on click)');
+  const statusPill = el('span', 'gml-pill', 'Ready (loads 24 MB ONNX on click)');
 
   const btnChords = el('button', 'gml-btn gml-btn-primary', '▶ Play Clean Electric Chords');
   const btnRiff = el('button', 'gml-btn', '▶ Play Electric Riff');
@@ -102,8 +102,8 @@ function mountLiveDemo(root, assetBase) {
   const hero = el('div', 'gml-hero');
   const chordVal = el('div', 'gml-chord', '-');
   const metaWrap = el('div', 'gml-meta-col');
-  const notesLine = el('div', 'gml-notes', 'Click a clean electric demo clip or plug in your guitar interface');
-  const statsLine = el('div', 'gml-stats', 'Basic Pitch (225 KB) + 6-Harmonic CQT + 2D ResNet + 4-Layer Conformer (5.7 MB INT8)');
+  const notesLine = el('div', 'gml-notes', 'Click an electric or nylon demo clip, or plug in your guitar interface');
+  const statsLine = el('div', 'gml-stats', 'Basic Pitch (225 KB) + HCQT + 20ms Log-Mel + 2D Harmonic-Axial + 6-Layer RoPE Conformer (23.8 MB INT8)');
   metaWrap.append(notesLine, statsLine);
   hero.append(chordVal, metaWrap);
 

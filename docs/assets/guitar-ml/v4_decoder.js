@@ -122,8 +122,16 @@ function transitionCost(prev, curr) {
   return 0.45 * retained - 0.35 * shift - 0.40 * span;
 }
 
-/** Decode a 100-frame ONNX output batch using v4 Stage-1 60/40 blend + Stage-2 Viterbi beam. */
-export function decodeV4Window(bpFeatures, frameLogits, pitchLogits, onsetLogits, numFrames = 100, prevState = null) {
+/** Decode a 100-frame ONNX output batch using pitch-fused Stage-1 + ergonomic Viterbi beam. */
+export function decodeV4Window(
+  bpFeatures,
+  frameLogits,
+  pitchLogits,
+  onsetLogits,
+  numFrames = 100,
+  prevState = null,
+  offsetLogits = null,
+) {
   const frames = [];
   let prevFrets = prevState?.frets ?? [-1, -1, -1, -1, -1, -1];
   let handCenter = prevState?.handCenter ?? null;
@@ -133,18 +141,18 @@ export function decodeV4Window(bpFeatures, frameLogits, pitchLogits, onsetLogits
     const pOff = t * NUM_PITCHES;
     const fOff = t * 6 * 21;
 
-    // Stage 1: 60% Basic Pitch + 40% v3 49-pitch
+    // Stage 1: 85% v9 Harmonic-Axial 49-pitch + 15% Basic Pitch
     const active = [];
     for (let p = 0; p < NUM_PITCHES; p++) {
       const bpProb = bpFeatures[bpOff + p];
-      const v3Prob = sigmoid(pitchLogits[pOff + p]);
-      const blend = 0.60 * bpProb + 0.40 * v3Prob;
-      if (blend >= 0.36) active.push({ midi: GUITAR_MIN_MIDI + p, prob: blend });
+      const modelProb = sigmoid(pitchLogits[pOff + p]);
+      const blend = 0.15 * bpProb + 0.85 * modelProb;
+      if (blend >= 0.42) active.push({ midi: GUITAR_MIN_MIDI + p, prob: blend });
     }
     active.sort((a, b) => b.prob - a.prob);
     const topPitches = active.slice(0, 6).map((a) => a.midi);
 
-    // Stage 2: Score physically valid fingerings with acoustic timbre + hand continuity
+    // Stage 2: Score physically valid fingerings with acoustic timbre + pitch agreement + hand continuity
     const candidates = enumerateVoicings(topPitches, frameLogits, fOff, handCenter);
     let bestFrets = candidates[0];
     let bestScore = -Infinity;
@@ -153,7 +161,12 @@ export function decodeV4Window(bpFeatures, frameLogits, pitchLogits, onsetLogits
       for (let s = 0; s < 6; s++) {
         if (cand[s] >= 0) {
           const base = fOff + s * 21;
-          score += 1.25 * (frameLogits[base + cand[s]] - frameLogits[base + SILENT]);
+          const pIdx = OPEN_MIDI[s] + cand[s] - GUITAR_MIN_MIDI;
+          const pBonus = pIdx >= 0 && pIdx < NUM_PITCHES ? 0.30 * pitchLogits[pOff + pIdx] : 0;
+          const onP = sigmoid(onsetLogits[t * 6 + s]);
+          const offP = offsetLogits ? sigmoid(offsetLogits[t * 6 + s]) : 0;
+          const offPen = offP >= 0.70 && onP < 0.42 ? 1.5 * offP : 0;
+          score += 1.25 * (frameLogits[base + cand[s]] - frameLogits[base + SILENT]) + pBonus - offPen;
         }
       }
       if (score > bestScore) { bestScore = score; bestFrets = cand; }
@@ -168,7 +181,7 @@ export function decodeV4Window(bpFeatures, frameLogits, pitchLogits, onsetLogits
         const probs = softmax21(frameLogits, fOff + s * 21);
         const pIdx = OPEN_MIDI[s] + f - GUITAR_MIN_MIDI;
         const s1 = pIdx >= 0 && pIdx < NUM_PITCHES
-          ? 0.60 * bpFeatures[bpOff + pIdx] + 0.40 * sigmoid(pitchLogits[pOff + pIdx])
+          ? 0.15 * bpFeatures[bpOff + pIdx] + 0.85 * sigmoid(pitchLogits[pOff + pIdx])
           : probs[f];
         confs[s] = Math.max(probs[f], s1);
         if (f > 0) fretted.push(f);

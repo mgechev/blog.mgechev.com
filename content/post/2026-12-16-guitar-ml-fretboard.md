@@ -74,19 +74,19 @@ Once the sequence leaves the Conformer, lightweight output heads translate the i
 
 ## Try it in your browser
 
-Since the model is small (`225 KB` for Basic Pitch and `5.7 MB` quantized to INT8 for the CQT, ResNet, and Conformer), the entire pipeline runs locally in the browser via ONNX Runtime Web with no backend.
+The live widget below runs my best single checkpoint (**2D Harmonic-Axial + 6-layer RoPE Conformer**, `23.8 MB` quantized to INT8 with `0.9999` logit correlation against PyTorch FP32, plus `225 KB` for Basic Pitch) completely locally in your browser via ONNX Runtime Web with no backend.
 
-You can try one of the clean electric guitar clips below, or plug in a microphone / audio interface like an iRig:
+You can try one of the electric or nylon classical demo clips below, or plug in a microphone / audio interface like an iRig:
 
 <div id="gml-live-demo" class="gml-wrap" role="region" aria-label="Live in-browser guitar-ml fretboard demo"></div>
 
 <script type="module">
-import { initBlogGuitarMlWidgets } from '/assets/guitar-ml/live_demo.js?v=2';
+import { initBlogGuitarMlWidgets } from '/assets/guitar-ml/live_demo.js?v=3';
 initBlogGuitarMlWidgets('/assets/guitar-ml');
 </script>
 
-## Pushing accuracy further on desktop GPU
+## Pushing accuracy further
 
-After shipping the compact `5.7 MB` browser model above, I ran a series of follow-up experiments targeting the hardest failure modes - especially warm mic'd nylon strings where quiet sustain tails fade into room reverb and harmonic overtones trigger false positives. Replacing the plain 2D ResNet with a **2D Harmonic-Axial front-end** (causal delta-HCQT, a parallel `20 ms` Log-Mel attack stream, an explicit harmonic-shift mixer across `-12, -7, 0, +7, +12, +19, +24` semitones, frequency self-attention over all 48 frets, and dilated per-semitone temporal convolutions with `4.8 s` sustain memory) paired with a 6-layer RoPE Conformer and a stateful beam fretboard tracker pushed accuracy substantially higher. Ensembling three complementary architectures (`v9 + v8 + v6-C`) runs in **`45 ms`** per 2-second window on Apple Silicon MPS and reaches **`0.806` Note-Event Tab F1 / `0.869` Pitch F1** averaged across all four domains (`0.891 / 0.899` Frame Tab/MP on GuitarSet steel, `0.806 / 0.878` on blind EGSet12 electric, `0.833 / 0.869` Note F1 on EGDB DI, and `0.726 / 0.818` Note F1 on mic'd GAPS nylon).
+To handle warm mic'd nylon strings (where quiet sustain tails fade into room reverb and harmonic overtones trigger false positives), I replaced the plain 2D ResNet with a **2D Harmonic-Axial front-end** (causal delta-HCQT, a parallel `20 ms` Log-Mel attack stream, an explicit harmonic-shift mixer across `-12, -7, 0, +7, +12, +19, +24` semitones, frequency self-attention over all 48 frets, and dilated per-semitone temporal convolutions with `4.8 s` sustain memory) paired with a 6-layer RoPE Conformer and a stateful beam fretboard tracker. Solo, this checkpoint reaches `0.772` Frame Tab F1 / `0.829` Frame MP F1 (`0.800 / 0.873` on blind EGSet12 electric, `0.658 / 0.752` on GAPS nylon, `0.882 / 0.892` on GuitarSet steel). On a desktop GPU, ensembling three complementary architectures runs in **`45 ms`** per 2-second window on Apple Silicon MPS and pushes overall accuracy to **`0.806` Note-Event Tab F1 / `0.869` Pitch F1** averaged across all four domains (`0.891 / 0.899` Frame Tab/MP on GuitarSet steel, `0.806 / 0.878` on blind EGSet12 electric, `0.833 / 0.869` Note F1 on EGDB DI, and `0.726 / 0.818` Note F1 on mic'd GAPS nylon).
 
 If you're curious about the internals - tensor shapes, attention maps, and how the Viterbi scoring behaves - you can explore the [full interactive pipeline visualization](https://mgechev.github.io/visualizations/guitar_ml/) or check out the code in [mgechev/guitar-ml](https://github.com/mgechev/guitar-ml).

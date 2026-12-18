@@ -1,6 +1,6 @@
-/** In-browser ONNX Runtime Web engine running Basic Pitch (225 KB) + guitar-ml v4 INT8 (5.7 MB). */
+/** In-browser ONNX Runtime Web engine running Basic Pitch (225 KB) + guitar-ml 2D Harmonic-Axial INT8 (23.8 MB). */
 
-import { decodeV4Window } from './v4_decoder.js';
+import { decodeV4Window } from './v4_decoder.js?v=3';
 
 const ORT_CDN = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.21.0/dist/ort.min.js';
 const ORT_WASM_DIR = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.21.0/dist/';
@@ -80,14 +80,14 @@ export class BrowserGuitarV4Engine {
     onProgress?.('Loading ONNX Runtime Web (WASM)...');
     this.ort = await loadOrtRuntime();
 
-    onProgress?.('Downloading Basic Pitch (225 KB) + guitar-ml INT8 (5.7 MB)...');
+    onProgress?.('Downloading Basic Pitch (225 KB) + guitar-ml INT8 (23.8 MB)...');
     const [bpBuf, v4Buf] = await Promise.all([
       fetch(`${this.assetBase}/basic_pitch.onnx`).then((r) => {
         if (!r.ok) throw new Error(`Failed to fetch basic_pitch.onnx (${r.status})`);
         return r.arrayBuffer();
       }),
-      fetch(`${this.assetBase}/guitar_v4_int8.onnx?v=2`).then((r) => {
-        if (!r.ok) throw new Error(`Failed to fetch guitar_v4_int8.onnx (${r.status})`);
+      fetch(`${this.assetBase}/guitar_v9_int8.onnx`).then((r) => {
+        if (!r.ok) throw new Error(`Failed to fetch guitar_v9_int8.onnx (${r.status})`);
         return r.arrayBuffer();
       }),
     ]);
@@ -124,6 +124,7 @@ export class BrowserGuitarV4Engine {
       v4Out.onset_logits.data,
       NUM_FRAMES,
       prevState,
+      v4Out.offset_logits?.data ?? null,
     );
     return { frames, ms: performance.now() - t0 };
   }
