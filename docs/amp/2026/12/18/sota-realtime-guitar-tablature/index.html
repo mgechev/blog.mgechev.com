@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html ⚡="" amp="">
+  <head><meta charset="utf-8"><script async src="https://cdn.ampproject.org/v0.js"></script>
+    
+<meta name="pinterest" content="nopin">
+<meta name="viewport" content="width=device-width,minimum-scale=1,initial-scale=1">
+<meta name="theme-color" content="#263238">
+
+<meta name="generator" content="Hugo 0.91.2">
+
+<link rel="apple-touch-icon" href="https://blog.mgechev.com/images/logo.png">
+
+
+<link rel="canonical" href="https://blog.mgechev.com/2026/12/18/sota-realtime-guitar-tablature/">
+
+
+    
+    <style amp-custom=""></style>
+    
+    <title>SOTA Real-Time Guitar Tablature with a 2D Harmonic-Axial Conformer - Minko Gechev&apos;s blog</title>
+    <style amp-boilerplate="">body{-webkit-animation:-amp-start 8s steps(1,end) 0s 1 normal both;-moz-animation:-amp-start 8s steps(1,end) 0s 1 normal both;-ms-animation:-amp-start 8s steps(1,end) 0s 1 normal both;animation:-amp-start 8s steps(1,end) 0s 1 normal both}@-webkit-keyframes -amp-start{from{visibility:hidden}to{visibility:visible}}@-moz-keyframes -amp-start{from{visibility:hidden}to{visibility:visible}}@-ms-keyframes -amp-start{from{visibility:hidden}to{visibility:visible}}@-o-keyframes -amp-start{from{visibility:hidden}to{visibility:visible}}@keyframes -amp-start{from{visibility:hidden}to{visibility:visible}}</style><noscript><style amp-boilerplate="">body{-webkit-animation:none;-moz-animation:none;-ms-animation:none;animation:none}</style></noscript>
+    
+    <script async custom-element="amp-analytics" src="https://cdn.ampproject.org/v0/amp-analytics-0.1.js"></script>
+    
+    
+<meta name="description" content="Right after I published my first post on mapping live guitar audio to the fretboard, Stoyan Stefanov tried the browser demo on a nylon-string classical guitar through a room mic. It picked up the notes, but kept guessing off-by-one strings - for example, playing an open high E and seeing the 5th fret on the B string.That feedback turned into a much deeper series of experiments. Instead of stopping at a small model tuned mostly for clean electric DI and steel acoustic, I wanted to see if we could push real-time guitar tablature transcription to state-of-the-art accuracy across every guitar variation - steel acoustic, mic&amp;rsquo;d classical nylon, clean electric DI, and unseen electric amps.">
+
+<meta property="og:title" content="SOTA Real-Time Guitar Tablature with a 2D Harmonic-Axial Conformer - Minko Gechev&apos;s blog">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://blog.mgechev.com/2026/12/18/sota-realtime-guitar-tablature/">
+<meta property="og:site_name" content="Minko Gechev&apos;s blog">
+<meta property="og:description" content="Right after I published my first post on mapping live guitar audio to the fretboard, Stoyan Stefanov tried the browser demo on a nylon-string classical guitar through a room mic. It picked up the notes, but kept guessing off-by-one strings - for example, playing an open high E and seeing the 5th fret on the B string.That feedback turned into a much deeper series of experiments. Instead of stopping at a small model tuned mostly for clean electric DI and steel acoustic, I wanted to see if we could push real-time guitar tablature transcription to state-of-the-art accuracy across every guitar variation - steel acoustic, mic&amp;rsquo;d classical nylon, clean electric DI, and unseen electric amps.">
+<meta property="og:locale" content="ja_JP">
+
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="Minko Gechev&apos;s blog">
+<meta name="twitter:url" content="https://blog.mgechev.com/2026/12/18/sota-realtime-guitar-tablature/">
+<meta name="twitter:title" content="SOTA Real-Time Guitar Tablature with a 2D Harmonic-Axial Conformer - Minko Gechev&apos;s blog">
+<meta name="twitter:description" content="Right after I published my first post on mapping live guitar audio to the fretboard, Stoyan Stefanov tried the browser demo on a nylon-string classical guitar through a room mic. It picked up the notes, but kept guessing off-by-one strings - for example, playing an open high E and seeing the 5th fret on the B string.That feedback turned into a much deeper series of experiments. Instead of stopping at a small model tuned mostly for clean electric DI and steel acoustic, I wanted to see if we could push real-time guitar tablature transcription to state-of-the-art accuracy across every guitar variation - steel acoustic, mic&amp;rsquo;d classical nylon, clean electric DI, and unseen electric amps.">
+
+
+<script type="application/ld+json">
+  {
+    "@context": "http://schema.org",
+    "@type": "NewsArticle",
+    "mainEntityOfPage": {
+      "@type": "WebPage",
+      "@id":"https:\/\/blog.mgechev.com\/"
+    },
+    "headline": "SOTA Real-Time Guitar Tablature with a 2D Harmonic-Axial Conformer - Minko Gechev\u0027s blog",
+    "datePublished": "2026-12-18T00:00:00JST",
+    "dateModified": "2026-12-18T00:00:00JST",
+    "author": {
+      "@type": "Person",
+      "name": "Minko Gechev\u0027s blog"
+    },
+    "publisher": {
+      "@type": "Organization",
+      "name": "Minko Gechev\u0027s blog",
+      "logo": {
+        "@type": "ImageObject",
+        "url": "https:\/\/blog.mgechev.com\/images/logo.png",
+        "width": 600,
+        "height": 60
+      }
+    },
+    "description": "Right after I published my first post on mapping live guitar audio to the fretboard, Stoyan Stefanov tried the browser demo on a nylon-string classical guitar through a room mic. It picked up the notes, but kept guessing off-by-one strings - for example, playing an open high E and seeing the 5th fret on the B string.\nThat feedback turned into a much deeper series of experiments. Instead of stopping at a small model tuned mostly for clean electric DI and steel acoustic, I wanted to see if we could push real-time guitar tablature transcription to state-of-the-art accuracy across every guitar variation - steel acoustic, mic\u0026rsquo;d classical nylon, clean electric DI, and unseen electric amps."
+  }
+</script>
+
+
+    <style amp-custom="">
+      html { font-size: 18px;}@media (max-width: 768px) { html { font-size: 15px; }}body { font-family: Lato,'Hiragino Kaku Gothic Pro',メイリオ,Meiryo,sans-serif; font-size: inherit; margin: 0; color: #263238;}html, body { margin: 0;}a { text-decoration: none; color: #e91e63;}p { margin: 0;}ul,ol { margin: 0; padding: 0;}h1, h2, h3, h4, h5, h6 { margin: 0; font-weight: 700;}h1 { font-size: 1.8rem; line-height: 2rem; margin: 1.5rem 0; }h2 { font-size: 1.4rem; line-height: 2rem; margin: 1.5rem 0; }h3 { font-size: 1.2rem; line-height: 1.5rem; margin: 1.5rem 0; }h4, h5, h6 { font-size: 1rem; line-height: 1.5rem; margin: 1.5rem 0; }.clearfix::after { content: ''; display: block; clear: both;}main { display: block;}/* Layouts */.l-header { padding: .5rem 0; margin-bottom: 2rem; border-bottom: 1px dashed #cfd8dc; text-align: center;}.l-footer { font-size: .8rem; padding: 1rem 0; border-top: 1px dashed #cfd8dc;}.l-container { max-width: 42rem; margin: 0 auto; padding: 0 1rem;}/* Parts:logo */.p-logo { font-family: Lobster, cursive;}.p-logo a { color: #000; font-size: 1.6rem; line-height: 2rem;}/* Parts:section */section { border-top: 2px solid #eceff1; padding: 1.5rem 0;}section>header { text-transform: uppercase; font-weight: 700; margin-bottom: 2rem; text-align: center;}section>header span { display: inline-block; background-color: #000; color: #fff; letter-spacing: 3px; font-size: .7rem; padding: .5rem .75rem;}/* Parts:facts */.p-facts { list-style: none; font-size: .8rem; margin-bottom: 1rem;}.p-facts:last-child { margin-bottom: 0;}.p-facts li { display: inline-block; margin-right: .5rem; text-transform: uppercase;}.p-facts li header { margin-bottom: .25rem; font-weight: 700;}.p-facts li header a { color: #000; text-decoration: underline;}.p-facts li li { display: inline-block; margin-right: .5rem;}.p-facts li li::after { content: ',';}.p-facts li li:last-child::after { content: '';}/* Parts:crumb */.p-crumb { list-style: none; margin-bottom: 1rem; font-size: .8rem; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;}.p-crumb:last-child { margin-bottom: 0;}.p-crumb li { display: inline;}.p-crumb li::after { content: '›'; margin: 0 .5rem;}.p-crumb li:last-child::after { content: '';}/* Parts:page-title */.p-page-title { margin-bottom: 2rem;}.p-page-title .title { margin-bottom: .5rem;}/* Parts:share */.p-share { margin-bottom: 1.5rem;}.p-share a { display: inline-block; text-align: center; padding: .5rem .5rem; margin-right: .25rem; font-size: .6rem; background-color: #eceff1; font-weight: 700k}.p-share a.ht { color: #00a4de; }.p-share a.fb { color: #3b5998; }.p-share a.tw { color: #1da1f2; }.p-share a.gp { color: #dd4b39; }.p-share a.ln { color: #00c300; }.p-share a.ht::before { content: 'Hatena'; }.p-share a.fb::before { content: 'Facebook'; }.p-share a.tw::before { content: 'Twitter'; }.p-share a.gp::before { content: 'Google+'; }.p-share a.ln::before { content: 'LINE'; }/* Parts:terms */.p-terms { padding-left: 2rem;}/* Parts:paginator */.p-paginator { text-align: center; margin-bottom: 3rem; padding-top: 2rem;}.p-paginator a { display: inline-block; border: 2px solid #eceff1; color: #263238; line-height: 2rem; padding: 0 1rem;}/* Parts:article */.p-articles { list-style: none;}.p-articles>li { margin-bottom: 1.5rem; padding-bottom: 1.5rem; border-bottom: 1px dashed #cfd8dc;}.p-articles>li:last-child { border-bottom: none; padding-bottom: 0;}.p-articles.thin>li { margin-bottom: 1rem; padding-bottom: 1rem;}article .article-header { display: table-cell; height: 6rem; vertical-align: middle;}article .title { margin: 0; margin-bottom: .5rem; font-size: 1.4rem; line-height: 2rem;}article .title a { color: #000;}article .header-wrapper { margin-bottom: 1.5rem;}article .thumbnail { display: none;}article .summary { margin-bottom: 1.5rem;}article .readmore { text-align: center;}article .readmore a { font-size: .8rem; color: #000; text-decoration: underline;}article.li.sm .header-wrapper { margin-bottom: 0;}.article-body h2 { padding: 1rem 0; border-bottom: 2px solid #eceff1;}.article-body h2:first-child { margin-top: 0; }.article-body h3 { color: #cddc39;}.article-body h4 { border-left: solid .25rem #cddc39; padding: 0 .5rem;}.article-body p { margin: 1.5rem 0; line-height: 1.5rem;}.article-body a { text-decoration: underline;}.article-body ul,.article-body ol { padding-left: 1.5rem;}.article-body code { display: inline-block; font-family: Menlo, consolas, monospace; background-color: #eceff1; font-size: .8rem; padding: 0 .5rem; line-height: 1.5rem;}.article-body pre { margin: 1.5rem 0; padding: 1.5rem; font-size: .8rem; background-color: #263238; color: #fff; overflow: auto;}.article-body pre code { background-color: transparent;}.article-body blockquote { margin: 1.5rem 0; padding: .5rem 0; font-size: .8rem; border-top: 1px solid #eceff1; border-bottom: 1px solid #eceff1; color: #607d8b;}.article-body blockquote p { margin: .5rem 0; line-height: 1rem;}.article-body strong { box-shadow: 0 -.5rem 0 0 #f06292 inset;}.article-body em { font-style: normal; font-weight: 700; color: #ff5722;}.article-body figure { margin: 1.5rem -2rem; }.article-body figure.left,.article-body figure.right { width: 15rem; height: 12rem; margin-top: 0; margin-left: 0; margin-right: 0;}.article-body figure.left { float: left; margin-right: 1rem; margin-left: -2rem; }.article-body figure.right { float: right; margin-left: 1rem; margin-right: -2rem; }@media (max-width: 768px) { .article-body figure { margin: 1.5rem -1rem; } .article-body figure.left, .article-body figure.right { float: none; margin: 0 -1rem; width: auto; height: auto; }}.article-body figcaption { padding: .5rem 0; font-size: .8rem; text-align: center;}.article-body figcaption a { color: #263238;}img { max-width: 100%;}
+
+      
+    </style>
+  </head>
+
+  <body>
+    
+    
+    <amp-analytics type="googleanalytics" id="analytics1">
+      <script type="application/json">
+        {
+          "vars": {
+            "account": "UA-18060688-3"
+          },
+          "triggers": {
+            "trackPageview": {
+              "on": "visible",
+              "request": "pageview"
+            }
+          }
+        }
+      </script>
+    </amp-analytics>
+    
+    
+
+    <header class="l-header">
+      <div class="l-container">
+        <div class="h-logo p-logo">
+          <a href="https://blog.mgechev.com/" class="h-logo">Minko Gechev&apos;s blog</a>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      
+<div class="l-container">
+  <article class="single article-5aa40de68a542fab9aa9853bd73d3c12">
+  <div class="header-wrapper">
+    <a href="https://blog.mgechev.com/2026/12/18/sota-realtime-guitar-tablature/" class="thumbnail" title="SOTA Real-Time Guitar Tablature with a 2D Harmonic-Axial Conformer"></a>
+    <header class="article-header">
+      <div class="clearfix">
+        <h1 class="title">SOTA Real-Time Guitar Tablature with a 2D Harmonic-Axial Conformer</h1>
+        <ul class="p-facts">
+          <li><time datetime="2026-12-18T00:00:00JST">Dec 18, 2026</time></li>
+          <li><a href="https://blog.mgechev.com/post/">post</a></li>
+          
+        </ul>
+      </div>
+    </header>
+  </div>
+
+  <aside class="p-share">
+  <a href="http://www.facebook.com/sharer.php?u=https%3a%2f%2fblog.mgechev.com%2f2026%2f12%2f18%2fsota-realtime-guitar-tablature%2f&amp;t=SOTA%20Real-Time%20Guitar%20Tablature%20with%20a%202D%20Harmonic-Axial%20Conformer" title="Facebook&#x3067;&#x30B7;&#x30A7;&#x30A2;" class="fb" target="_blank" rel="nofollow"></a>
+  <a href="http://twitter.com/intent/tweet?url=https%3a%2f%2fblog.mgechev.com%2f2026%2f12%2f18%2fsota-realtime-guitar-tablature%2f&amp;text=SOTA%20Real-Time%20Guitar%20Tablature%20with%20a%202D%20Harmonic-Axial%20Conformer&amp;tw_p=tweetbutton" title="Twitter&#x3067;&#x30B7;&#x30A7;&#x30A2;" class="tw" target="_blank" rel="nofollow"></a>
+  <a href="https://plus.google.com/share?url=https%3a%2f%2fblog.mgechev.com%2f2026%2f12%2f18%2fsota-realtime-guitar-tablature%2f" title="Google Plus&#x3067;&#x30B7;&#x30A7;&#x30A2;" class="gp" target="_blank" rel="nofollow"></a>
+</aside>
+
+
+  <div class="article-body"><p>Right after I published <a href="https://blog.mgechev.com/2026/12/16/guitar-ml-fretboard/">my first post</a> on mapping live guitar audio to the fretboard, <a href="https://x.com/stoyanstefanov/status/2133664271947243720">Stoyan Stefanov</a> tried the browser demo on a nylon-string classical guitar through a room mic. It picked up the notes, but kept guessing off-by-one strings - for example, playing an open high <code>E</code> and seeing the 5th fret on the <code>B</code> string.</p>
+<p>That feedback turned into a much deeper series of experiments. Instead of stopping at a small model tuned mostly for clean electric DI and steel acoustic, I wanted to see if we could push <strong>real-time guitar tablature transcription</strong> to state-of-the-art accuracy across every guitar variation - steel acoustic, mic&#x2019;d classical nylon, clean electric DI, and unseen electric amps.</p>
+<h2 id="diagnosing-what-actually-broke">Diagnosing what actually broke</h2>
+<p>Before designing a new architecture, I ran an error breakdown on the original <code>2D ResNet + 4-layer Conformer</code> model across four held-out domains (GuitarSet steel, EGDB clean DI, blind EGSet12 electric, and GAPS classical nylon). Two failure modes stood out immediately:</p>
+<ol>
+<li><strong>82.6% of missed notes on nylon were decaying sustain tails</strong> (<code>&gt; 300 ms</code> after the pluck). On classical guitar, a bass note often rings quietly into room reverb for 1.5 seconds while newer treble notes are plucked on top. The old model lost track of those ringing tails.</li>
+<li><strong>31% to 43% of all false positives were octave (<code>+12</code>) and 5th/harmonic (<code>+7</code>, <code>+19</code>) overtones.</strong> Warm nylon strings have a strong fundamental and soft upper harmonics, making sympathetic resonance easy to confuse with real polyphonic voices.</li>
+</ol>
+<p>The root cause was structural: three max-pooling layers inside the old 2D ResNet crushed 144 CQT frequency bins down to 18 coarse bins before the Conformer ever saw them. Once adjacent semitones were collapsed into a single vector, the temporal backbone couldn&#x2019;t compare a pitch cleanly against its harmonics or track one quiet ringing string independently of faster melody notes.</p>
+<h2 id="how-the-evolved-architecture-works">How the evolved architecture works</h2>
+<p>To fix both bottlenecks without giving up real-time speed, I replaced the plain 2D ResNet pipeline with a <strong>2D Harmonic-Axial + RoPE Conformer</strong> and trained it across a much broader mix of real guitar recordings - <strong>GuitarSet</strong> (steel acoustic), <strong>EGDB</strong> (clean DI and amps), <strong>IDMT-SMT-Guitar</strong>, <strong>GAPS</strong> (209 mic&#x2019;d classical nylon tracks, including string-masked Drop-D recordings where strings 1 to 5 are still Standard-E), <strong>Guitar-TECHS</strong> (multi-mic electric DI, amp, and room captures), physical cabinet/room impulse responses, and <strong>SynthTab</strong>.</p>
+<style>
+.gml-wrap{margin:24px 0 28px;border:1px solid #e2e8f0;border-radius:12px;padding:18px 20px;background:#fff;color:#0f172a;font-family:-apple-system,BlinkMacSystemFont,"Inter","Segoe UI",Roboto,sans-serif;box-sizing:border-box;line-height:1.45}
+.gml-wrap *,.gml-wrap *::before,.gml-wrap *::after{box-sizing:border-box}
+.gml-hdr{display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:10px;padding-bottom:12px;margin-bottom:14px;border-bottom:1px solid #e2e8f0}
+.gml-kicker{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;font-weight:700;color:#0d9488;text-transform:uppercase;letter-spacing:.04em}
+.gml-actions,.gml-controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.gml-controls{margin-bottom:14px}
+.gml-btn,.gml-link-btn{appearance:none;border:1px solid #cbd5e1;border-radius:7px;background:#f8fafc;color:#0f172a;font:600 12.5px/1 -apple-system,BlinkMacSystemFont,"Inter",sans-serif;padding:8px 12px;cursor:pointer;text-decoration:none;transition:background .14s ease,border-color .14s ease}
+.gml-btn:hover,.gml-link-btn:hover{background:#f1f5f9;border-color:#94a3b8}
+.gml-btn:disabled{opacity:.45;cursor:not-allowed}
+.gml-btn-primary{background:#0d9488;border-color:#0d9488;color:#fff}
+.gml-btn-primary:hover{background:#0f766e;border-color:#0f766e}
+.gml-pill{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;font-weight:600;padding:4px 9px;border-radius:999px;background:#f0fdfa;border:1px solid #99f6e4;color:#0f766e}
+.gml-flow-svg,.gml-fret-svg{display:block;width:100%;height:auto;border:1px solid #f1f5f9;border-radius:8px;background:#fcfdff}
+.gml-caption{margin-top:10px;padding:9px 12px;min-height:72px;border-radius:7px;background:#f8fafc;border:1px solid #e2e8f0;font-size:12.5px;color:#334155}
+.gml-hero{display:flex;align-items:center;gap:16px;padding:12px 14px;margin-bottom:12px;border-radius:9px;background:#f8fafc;border:1px solid #e2e8f0}
+.gml-chord{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:28px;font-weight:800;min-width:86px;text-align:center;color:#0d9488;line-height:1}
+.gml-meta-col{min-width:0;flex:1}
+.gml-notes{font-size:13.5px;font-weight:600;color:#0f172a}
+.gml-stats{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;color:#64748b;margin-top:3px}
+.gml-tab{margin:12px 0 8px;padding:10px 12px;border-radius:8px;background:#0f172a;color:#e2e8f0;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;line-height:1.45;overflow-x:auto}
+.gml-legend{font-size:11.5px;color:#64748b}
+.gml-table-wrap{overflow-x:auto;margin:16px 0}
+.gml-table-wrap table{width:100%;border-collapse:collapse;font-size:13.5px}
+.gml-table-wrap th,.gml-table-wrap td{padding:7px 9px;white-space:nowrap}
+@media (max-width:640px){
+  .gml-wrap{padding:14px 12px}
+  .gml-caption{min-height:108px}
+  .gml-hero{flex-direction:column;align-items:flex-start;gap:6px}
+  .gml-chord{text-align:left;min-width:0}
+}
+</style>
+<div id="gml-pipeline-chart-axial" class="gml-wrap" role="region" aria-label="Interactive 2D Harmonic-Axial guitar-ml pipeline diagram"></div>
+<p>Four architectural upgrades drove almost all of the gain:</p>
+<ol>
+<li><strong>Three acoustic streams instead of two.</strong> Alongside <code>6-Harmonic CQT</code> and <code>Basic Pitch</code>, the model now computes causal <strong>delta-HCQT</strong> (<code>hcqt[t] - hcqt[t-1]</code>, separating crisp pluck attacks from smooth sustain decay) plus a parallel <strong><code>20 ms</code> Log-Mel</strong> stream to capture fast pick and finger transients that wide CQT wavelets blur.</li>
+<li><strong>A 2D Harmonic-Axial front-end replacing the plain 2D ResNet.</strong> Instead of pooling frequency away, a strided convolution maps the 144 CQT bins to <strong>48 exact guitar semitones</strong> and keeps all 48 pitches alive through four Harmonic-Axial blocks:
+<ul>
+<li>a <strong>Harmonic-Shift Mixer</strong> that gathers <code>-12, -7, 0, +7, +12, +19, +24</code> semitones at every frame so each pitch directly checks whether it&#x2019;s a real note or a lower string&#x2019;s overtone,</li>
+<li><strong>Frequency Self-Attention</strong> across all 48 semitones for dense polyphonic chords, and</li>
+<li><strong>Per-semitone dilated temporal convolutions</strong> (<code>dilations 1, 3, 9, 27</code> -&gt; <code>4.8 s</code> memory) so every single pitch tracks its own decaying sustain tail independently of newer notes on other strings.</li>
+</ul>
+</li>
+<li><strong>6-layer RoPE Conformer + causal ToneFiLM.</strong> Replacing fixed sinusoidal positions with rotary embeddings (<code>RoPE</code>), training in dual mode (<code>200 ms</code> causal lookahead and full context) over 5-second windows, and conditioning the encoder with a causal FiLM layer lets the model adapt on the fly to nylon, steel, clean DI, or mic&#x2019;d amp tone.</li>
+<li><strong>Stateful Beam Fretboard Tracker.</strong> Replaces greedy per-frame decoding with a fixed-lag beam search that fuses the model&#x2019;s 49-pitch log-odds directly with fret scores, enforcing ergonomic chord span and same-fret hold hysteresis so notes stop jumping between equivalent strings mid-sustain.</li>
+</ol>
+<h2 id="benchmark-results-sota-for-real-time-tablature">Benchmark results: SOTA for real-time tablature</h2>
+<p>Evaluated on the same four held-out test splits - <strong>GuitarSet</strong> (unseen player <code>p05</code>, steel acoustic), <strong>EGSet12</strong> (12 completely unseen electric tracks), <strong>EGDB</strong> (40 clean electric DI tracks), and <strong>GAPS</strong> (held-out mic&#x2019;d classical nylon):</p>
+<div class="gml-table-wrap">
+<table>
+<thead>
+<tr>
+<th style="text-align:left">Model (Frame Tab / MP)</th>
+<th style="text-align:center">GuitarSet</th>
+<th style="text-align:center">EGSet12</th>
+<th style="text-align:center">EGDB DI</th>
+<th style="text-align:center">GAPS Nylon</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left">Published Tab SOTA (<code>TabCNN+</code> / <code>FX</code>)</td>
+<td style="text-align:center"><code>0.80 / 0.85</code></td>
+<td style="text-align:center"><code>0.59 / 0.67</code></td>
+<td style="text-align:center"><code>0.72 / 0.74</code></td>
+<td style="text-align:center">-</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>YourMT3+</code> (<code>46M</code>, offline pitch)</td>
+<td style="text-align:center">-</td>
+<td style="text-align:center"><code>- / 0.61</code></td>
+<td style="text-align:center">-</td>
+<td style="text-align:center"><code>- / 0.58</code></td>
+</tr>
+<tr>
+<td style="text-align:left">Original blog model</td>
+<td style="text-align:center"><code>0.86 / 0.88</code></td>
+<td style="text-align:center"><code>0.69 / 0.81</code></td>
+<td style="text-align:center"><code>0.76 / 0.79</code></td>
+<td style="text-align:center">-</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>Harmonic-Axial (<code>15 ms</code> MPS / browser)</strong></td>
+<td style="text-align:center"><strong><code>0.88 / 0.89</code></strong></td>
+<td style="text-align:center"><strong><code>0.80 / 0.87</code></strong></td>
+<td style="text-align:center"><strong><code>0.76 / 0.80</code></strong></td>
+<td style="text-align:center"><strong><code>0.65 / 0.75</code></strong></td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>3-Model Ensemble + Beam (<code>45 ms</code> MPS)</strong></td>
+<td style="text-align:center"><strong><code>0.89 / 0.90</code></strong></td>
+<td style="text-align:center"><strong><code>0.81 / 0.88</code></strong></td>
+<td style="text-align:center"><strong><code>0.77 / 0.81</code></strong></td>
+<td style="text-align:center"><strong><code>0.66 / 0.75</code></strong></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Averaged across all four domains, the 3-model ensemble reaches <strong><code>0.806</code> Note-Event Tab F1 / <code>0.869</code> Pitch F1</strong> (<code>0.726 / 0.818</code> on GAPS Nylon vs. <code>0.698</code> Pitch for <code>YourMT3+</code>) and <code>0.783 / 0.833</code> frame-level in <code>45 ms</code> on Apple Silicon MPS. Even solo, the Harmonic-Axial model runs in <strong><code>14.7 ms</code></strong> on MPS (<code>45 ms</code> on CPU in the browser) and hits <code>0.828</code> MP in strict <code>200 ms</code> causal mode, matching bidirectional accuracy.</p>
+<p>One honest caveat on methodology: published GuitarSet papers report 6-fold cross-validation rather than held-out player <code>p05</code> (usually 1 to 2 points harder, still leaving a 7 to 8 point lead), and dedicated offline <em>pitch-only</em> models that don&#x2019;t predict strings or frets still edge us out by a few points on classical nylon pitch alone. For <strong>real-time, multi-guitar tablature transcription</strong>, though, this sets a new bar across steel, clean DI, and zero-shot electric while running live.</p>
+<h2 id="try-the-new-model-in-your-browser">Try the new model in your browser</h2>
+<p>Because the Harmonic-Axial front-end uses parallel dilated convolutions with zero RNN layers, it exports cleanly to a single self-contained <code>23.8 MB</code> INT8 ONNX model (<code>0.9999</code> logit correlation against PyTorch FP32, <code>45 ms</code> CPU). Try the electric clips, the mic&#x2019;d classical nylon clip, or plug in your own guitar below:</p>
+<div id="gml-live-demo" class="gml-wrap" role="region" aria-label="Live in-browser guitar-ml Harmonic-Axial fretboard demo"></div>
+<script type="module">
+import { mountAxialPipelineChart } from '/assets/guitar-ml/pipeline_chart_axial.js';
+import { mountLiveDemo } from '/assets/guitar-ml/live_demo.js?v=3';
+
+const chartEl = document.getElementById('gml-pipeline-chart-axial');
+if (chartEl) mountAxialPipelineChart(chartEl);
+const demoEl = document.getElementById('gml-live-demo');
+if (demoEl) mountLiveDemo(demoEl, '/assets/guitar-ml');
+</script>
+<p>All training scripts, architecture code, and the live desktop server are open source at <a href="https://github.com/mgechev/guitar-ml">mgechev/guitar-ml</a>.</p>
+</div>
+
+  <aside class="p-share">
+  <a href="http://www.facebook.com/sharer.php?u=https%3a%2f%2fblog.mgechev.com%2f2026%2f12%2f18%2fsota-realtime-guitar-tablature%2f&amp;t=SOTA%20Real-Time%20Guitar%20Tablature%20with%20a%202D%20Harmonic-Axial%20Conformer" title="Facebook&#x3067;&#x30B7;&#x30A7;&#x30A2;" class="fb" target="_blank" rel="nofollow"></a>
+  <a href="http://twitter.com/intent/tweet?url=https%3a%2f%2fblog.mgechev.com%2f2026%2f12%2f18%2fsota-realtime-guitar-tablature%2f&amp;text=SOTA%20Real-Time%20Guitar%20Tablature%20with%20a%202D%20Harmonic-Axial%20Conformer&amp;tw_p=tweetbutton" title="Twitter&#x3067;&#x30B7;&#x30A7;&#x30A2;" class="tw" target="_blank" rel="nofollow"></a>
+  <a href="https://plus.google.com/share?url=https%3a%2f%2fblog.mgechev.com%2f2026%2f12%2f18%2fsota-realtime-guitar-tablature%2f" title="Google Plus&#x3067;&#x30B7;&#x30A7;&#x30A2;" class="gp" target="_blank" rel="nofollow"></a>
+</aside>
+
+
+  <footer class="article-footer">
+    <section>
+      <ol class="p-crumb">
+        <li><a href="https://blog.mgechev.com/">Minko Gechev&apos;s blog</a></li>
+        
+        <li itemscope="" itemtype="http://data-vocabulary.org/Breadcrumb"><a href="https://blog.mgechev.com/post/" itemprop="url"><span itemprop="title">post</span></a></li>
+        
+        <li>SOTA Real-Time Guitar Tablature with a 2D Harmonic-Axial Conformer</li>
+      </ol>
+
+      
+      
+      
+      <ul class="p-facts">
+        <li>
+          <header><a href="https://blog.mgechev.com/categories/">categories</a></header>
+          <ul>
+            
+            <li><a href="https://blog.mgechev.com/categories/Machine-Learning/">Machine Learning</a></li>
+            
+            <li><a href="https://blog.mgechev.com/categories/Audio/">Audio</a></li>
+            
+            <li><a href="https://blog.mgechev.com/categories/Guitar/">Guitar</a></li>
+            
+          </ul>
+        </li>
+      </ul>
+      
+      
+      
+      <ul class="p-facts">
+        <li>
+          <header><a href="https://blog.mgechev.com/tags/">tags</a></header>
+          <ul>
+            
+            <li><a href="https://blog.mgechev.com/tags/Machine-Learning/">Machine Learning</a></li>
+            
+            <li><a href="https://blog.mgechev.com/tags/PyTorch/">PyTorch</a></li>
+            
+            <li><a href="https://blog.mgechev.com/tags/ONNX/">ONNX</a></li>
+            
+            <li><a href="https://blog.mgechev.com/tags/WebAudio/">WebAudio</a></li>
+            
+            <li><a href="https://blog.mgechev.com/tags/Guitar/">Guitar</a></li>
+            
+          </ul>
+        </li>
+      </ul>
+      
+      
+    </section>
+  </footer>
+</article>
+
+
+
+  
+  
+  <section>
+    <header><span>Latests</span></header>
+    <ul class="p-articles thin">
+      <li><article class="li sm article-cf60e6622d602dd54dfdd7075de1c52e">
+  <div class="header-wrapper">
+    <a href="https://blog.mgechev.com/2026/12/16/guitar-ml-fretboard/" class="thumbnail" title="Mapping Live Guitar Playing to the Fretboard with Machine Learning"></a>
+    <header class="article-header">
+      <div class="clearfix">
+        <h2 class="title"><a href="https://blog.mgechev.com/2026/12/16/guitar-ml-fretboard/">Mapping Live Guitar Playing to the Fretboard with Machine Learning</a></h2>
+        <ul class="p-facts">
+          <li><time datetime="2026-12-16T00:00:00JST">Dec 16, 2026</time></li>
+          <li><a href="https://blog.mgechev.com/post/">post</a></li>
+          
+        </ul>
+      </div>
+    </header>
+  </div>
+</article>
+</li><li><article class="li sm article-9ec7d5759fa6e6506030d21f87a987e8">
+  <div class="header-wrapper">
+    <a href="https://blog.mgechev.com/2026/12/09/gpui-vs-egui/" class="thumbnail" title="Comparing egui and GPUI for a Desktop Music App"></a>
+    <header class="article-header">
+      <div class="clearfix">
+        <h2 class="title"><a href="https://blog.mgechev.com/2026/12/09/gpui-vs-egui/">Comparing egui and GPUI for a Desktop Music App</a></h2>
+        <ul class="p-facts">
+          <li><time datetime="2026-12-09T00:00:00JST">Dec 9, 2026</time></li>
+          <li><a href="https://blog.mgechev.com/post/">post</a></li>
+          
+        </ul>
+      </div>
+    </header>
+  </div>
+</article>
+</li><li><article class="li sm article-b1181fbf098e6958d1c6a06a24f0693d">
+  <div class="header-wrapper">
+    <a href="https://blog.mgechev.com/2026/03/14/skillgrade/" class="thumbnail" title="skill grade"></a>
+    <header class="article-header">
+      <div class="clearfix">
+        <h2 class="title"><a href="https://blog.mgechev.com/2026/03/14/skillgrade/">skill grade</a></h2>
+        <ul class="p-facts">
+          <li><time datetime="2026-03-14T00:00:00JST">Mar 14, 2026</time></li>
+          <li><a href="https://blog.mgechev.com/post/">post</a></li>
+          
+        </ul>
+      </div>
+    </header>
+  </div>
+</article>
+</li>
+    </ul>
+  </section>
+  
+</div>
+
+
+    </main>
+
+    
+
+    <footer class="l-footer">
+      <div class="l-container">
+        <p><span class="h-logo">&#xA9; Minko Gechev&apos;s blog</span></p>
+      </div>
+    </footer>
+
+    <a href="#" class="p-movetop" title="&#x30DA;&#x30FC;&#x30B8;&#x4E0A;&#x90E8;&#x3078;&#x623B;&#x308B;" rel="nofollow"></a>
+  </body>
+</html>
+

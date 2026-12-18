@@ -74,7 +74,7 @@ function renderFretboardSvg(svg, frame) {
   }
 }
 
-function mountLiveDemo(root, assetBase) {
+export function mountLiveDemo(root, assetBase) {
   const engine = new BrowserGuitarV4Engine(assetBase);
   const clipCache = new Map();
 
@@ -229,7 +229,7 @@ function mountLiveDemo(root, assetBase) {
       zeroGain.connect(audioCtx.destination);
       micNode = zeroGain;
       micRunning = true;
-      statusPill.textContent = 'Live Mic / iRig active (running ONNX in browser)';
+      statusPill.textContent = 'Live Mic / Audio Interface active (running ONNX in browser)';
 
       let prevState = null;
       const loop = async () => {
