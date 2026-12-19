@@ -1,6 +1,6 @@
 /** Interactive in-browser guitar-ml live fretboard demo (demo WAV clips + live Mic/iRig). */
 
-import { BrowserGuitarV4Engine } from './onnx_engine.js?v=4';
+import { BrowserGuitarEngine } from './onnx_engine.js?rev=5';
 import { mountCompactPipelineChart } from './pipeline_chart.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -75,7 +75,7 @@ function renderFretboardSvg(svg, frame) {
 }
 
 export function mountLiveDemo(root, assetBase) {
-  const engine = new BrowserGuitarV4Engine(assetBase);
+  const engine = new BrowserGuitarEngine(assetBase);
   const clipCache = new Map();
 
   let audioCtx = null;

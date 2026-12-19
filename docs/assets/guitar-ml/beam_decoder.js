@@ -402,23 +402,6 @@ export function decodeBeamAndStabilize(
   return frames;
 }
 
-/** Backwards-compatible wrapper for callers expecting the previous signature. */
-export function decodeV4Window(
-  _bpFeatures,
-  frameLogits,
-  pitchLogits,
-  onsetLogits,
-  numFrames = 100,
-  prevState = null,
-  offsetLogits = null,
-  minStableFrames = STAB_HIGH.minStableFrames,
-) {
-  return decodeBeamAndStabilize(frameLogits, onsetLogits, offsetLogits, pitchLogits, numFrames, {
-    prevState,
-    minStableFrames,
-  });
-}
-
 /** Identify chord symbol & per-string interval labels (exact port of src/guitar_ml/decoding/chords.py). */
 export function identifyChord(frets) {
   const active = [];

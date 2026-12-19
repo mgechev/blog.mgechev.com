@@ -97,7 +97,7 @@ Evaluated on the same four held-out test splits - **GuitarSet** (unseen player `
 
 Averaged across all four domains, the 3-model ensemble reaches **`0.806` Note-Event Tab F1 / `0.869` Pitch F1** (`0.726 / 0.818` on GAPS Nylon vs. `0.698` Pitch for `YourMT3+`) and `0.783 / 0.833` frame-level in `45 ms` on Apple Silicon MPS. Even solo, the Harmonic-Axial model runs in **`14.7 ms`** on MPS (`45 ms` on CPU in the browser) and hits `0.828` MP in strict `200 ms` causal mode, matching bidirectional accuracy.
 
-One honest caveat on methodology: published GuitarSet papers report 6-fold cross-validation rather than held-out player `p05` (usually 1 to 2 points harder, still leaving a 7 to 8 point lead), and dedicated offline *pitch-only* models that don't predict strings or frets still edge us out by a few points on classical nylon pitch alone. For **real-time, multi-guitar tablature transcription**, though, this sets a new bar across steel, clean DI, and zero-shot electric while running live.
+To close the single-player `p05` caveat, I also ran full **6-fold leave-one-player-out cross-validation on GuitarSet** (pretraining strictly on non-GuitarSet data with zero GuitarSet tracks, then fine-tuning 6 independent folds across players `p00` to `p05`): the solo Harmonic-Axial model reaches **`0.856 +/- 0.015` Frame Tab F1 / `0.894 +/- 0.006` MP / `95.8%` TDR** (`0.852 +/- 0.014` in strict `200 ms` causal mode), beating offline `FretNet` (`0.816`) on all 6 players. In a strict rolling `2.0 s` causal ring-buffer replay (zero future audio, zero track-level normalization), it holds **`0.873` official `mir_eval` MP** (zero drop vs. offline) at **`143 ms`** end-to-end latency and `0.01` string flips per second. Dedicated offline *pitch-only* models that don't predict strings or frets still edge us out by a few points on classical nylon pitch alone, and heavily distorted rock/metal stems remain harder than clean guitar, but for **real-time, multi-guitar tablature transcription**, this sets a new bar across steel, clean DI, and zero-shot electric while running live.
 
 ## Try the new model in your browser
 
@@ -107,7 +107,7 @@ Because the Harmonic-Axial front-end uses parallel dilated convolutions with zer
 
 <script type="module">
 import { mountAxialPipelineChart } from '/assets/guitar-ml/pipeline_chart_axial.js';
-import { mountLiveDemo } from '/assets/guitar-ml/live_demo.js?v=4';
+import { mountLiveDemo } from '/assets/guitar-ml/live_demo.js?rev=5';
 
 const chartEl = document.getElementById('gml-pipeline-chart-axial');
 if (chartEl) mountAxialPipelineChart(chartEl);

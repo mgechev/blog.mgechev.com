@@ -1,6 +1,6 @@
 /** In-browser ONNX Runtime Web engine running Basic Pitch (225 KB) + guitar-ml 2D Harmonic-Axial INT8 (23.8 MB). */
 
-import { decodeBeamAndStabilize } from './v4_decoder.js?v=4';
+import { decodeBeamAndStabilize } from './beam_decoder.js?rev=5';
 
 const ORT_CDN = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.21.0/dist/ort.min.js';
 const ORT_WASM_DIR = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.21.0/dist/';
@@ -107,21 +107,21 @@ function buildWindowWeights(numFrames) {
   return w;
 }
 
-export class BrowserGuitarV4Engine {
+export class BrowserGuitarEngine {
   constructor(assetBase) {
     this.assetBase = assetBase.replace(/\/$/, '');
     this.bpSess = null;
-    this.v4Sess = null;
+    this.modelSess = null;
     this.ort = null;
   }
 
   async ensureLoaded(onProgress) {
-    if (this.bpSess && this.v4Sess) return;
+    if (this.bpSess && this.modelSess) return;
     onProgress?.('Loading ONNX Runtime Web (WASM)...');
     this.ort = await loadOrtRuntime();
 
     onProgress?.('Downloading Basic Pitch (225 KB) + guitar-ml INT8 (23.8 MB)...');
-    const [bpBuf, v4Buf] = await Promise.all([
+    const [bpBuf, modelBuf] = await Promise.all([
       fetch(`${this.assetBase}/basic_pitch.onnx`).then((r) => {
         if (!r.ok) throw new Error(`Failed to fetch basic_pitch.onnx (${r.status})`);
         return r.arrayBuffer();
@@ -134,13 +134,13 @@ export class BrowserGuitarV4Engine {
 
     onProgress?.('Compiling WASM execution graphs...');
     const opts = { executionProviders: ['wasm'] };
-    [this.bpSess, this.v4Sess] = await Promise.all([
+    [this.bpSess, this.modelSess] = await Promise.all([
       this.ort.InferenceSession.create(new Uint8Array(bpBuf), opts),
-      this.ort.InferenceSession.create(new Uint8Array(v4Buf), opts),
+      this.ort.InferenceSession.create(new Uint8Array(modelBuf), opts),
     ]);
   }
 
-  /** Run raw Basic Pitch + v9 ONNX inference on one 2.0 s audio window -> raw logits. */
+  /** Run raw Basic Pitch + Harmonic-Axial ONNX inference on one 2.0 s audio window -> raw logits. */
   async inferRawLogits(monoAudio, sampleRate) {
     const t0 = performance.now();
     const wav22k = resampleLinear(monoAudio, sampleRate, BP_SR, BP_WIN);
@@ -152,16 +152,16 @@ export class BrowserGuitarV4Engine {
     const onsetsTensor = bpOut['StatefulPartitionedCall:2'];
     const bpFeatures = alignBasicPitch(notesTensor.data, onsetsTensor.data, notesTensor.dims[1]);
 
-    const v4Out = await this.v4Sess.run({
+    const modelOut = await this.modelSess.run({
       wav_25k6: new this.ort.Tensor('float32', wav25k6, [1, HCQT_WIN]),
       bp_features: new this.ort.Tensor('float32', bpFeatures, [1, NUM_FRAMES, 98]),
     });
 
     return {
-      frameLogits: v4Out.frame_logits.data,
-      onsetLogits: v4Out.onset_logits.data,
-      offsetLogits: v4Out.offset_logits?.data ?? null,
-      pitchLogits: v4Out.pitch_logits.data,
+      frameLogits: modelOut.frame_logits.data,
+      onsetLogits: modelOut.onset_logits.data,
+      offsetLogits: modelOut.offset_logits?.data ?? null,
+      pitchLogits: modelOut.pitch_logits.data,
       ms: performance.now() - t0,
     };
   }
