@@ -81,7 +81,7 @@ You can try one of the electric or nylon classical demo clips below, or plug in 
 <div id="gml-live-demo" class="gml-wrap" role="region" aria-label="Live in-browser guitar-ml fretboard demo"></div>
 
 <script type="module">
-import { initBlogGuitarMlWidgets } from '/assets/guitar-ml/live_demo.js?v=3';
+import { initBlogGuitarMlWidgets } from '/assets/guitar-ml/live_demo.js?v=4';
 initBlogGuitarMlWidgets('/assets/guitar-ml');
 </script>
 

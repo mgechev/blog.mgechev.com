@@ -1,31 +1,77 @@
-/** Pure JS Stage-1 pitch blend, Stage-2 Viterbi fretboard tracker, certainty lock, and chord namer. */
+/** Stateful Beam Fretboard Tracker, high-certainty display stabilizer, and 21-template chord namer. */
 
 export const OPEN_MIDI = [40, 45, 50, 55, 59, 64]; // E2 A2 D3 G3 B3 E4
 export const GUITAR_MIN_MIDI = 40;
+export const NUM_STRINGS = 6;
 export const NUM_PITCHES = 49;
 export const MAX_FRET = 19;
 export const SILENT = 20;
 
 const NOTE_NAMES = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
+const INTERVAL_LABELS = ['R', 'b2', '2', 'b3', '3', '4', 'b5', '5', '#5', '6', 'b7', '7'];
+
+// Mirrors src/guitar_ml/decoding/chords.py (21 templates with optional 5ths for guitar shell voicings)
 const CHORD_TEMPLATES = [
-  { name: '', intervals: [0, 4, 7] },
-  { name: 'm', intervals: [0, 3, 7] },
-  { name: '5', intervals: [0, 7] },
-  { name: '7', intervals: [0, 4, 7, 10] },
-  { name: 'maj7', intervals: [0, 4, 7, 11] },
-  { name: 'm7', intervals: [0, 3, 7, 10] },
-  { name: 'sus2', intervals: [0, 2, 7] },
-  { name: 'sus4', intervals: [0, 5, 7] },
-  { name: 'dim', intervals: [0, 3, 6] },
-  { name: 'add9', intervals: [0, 2, 4, 7] },
+  { suffix: '', quality: 'major', req: [0, 4, 7], opt: [], prio: 1.00 },
+  { suffix: 'm', quality: 'minor', req: [0, 3, 7], opt: [], prio: 1.00 },
+  { suffix: '5', quality: 'power', req: [0, 7], opt: [], prio: 0.96 },
+  { suffix: '7', quality: 'dom7', req: [0, 4, 10], opt: [7], prio: 0.99 },
+  { suffix: 'maj7', quality: 'maj7', req: [0, 4, 11], opt: [7], prio: 0.99 },
+  { suffix: 'm7', quality: 'min7', req: [0, 3, 10], opt: [7], prio: 0.99 },
+  { suffix: 'mMaj7', quality: 'minMaj7', req: [0, 3, 11], opt: [7], prio: 0.92 },
+  { suffix: 'dim', quality: 'dim', req: [0, 3, 6], opt: [], prio: 0.94 },
+  { suffix: 'dim7', quality: 'dim7', req: [0, 3, 6, 9], opt: [], prio: 0.95 },
+  { suffix: 'm7b5', quality: 'half-dim', req: [0, 3, 6, 10], opt: [], prio: 0.95 },
+  { suffix: 'aug', quality: 'aug', req: [0, 4, 8], opt: [], prio: 0.93 },
+  { suffix: 'sus2', quality: 'sus2', req: [0, 2, 7], opt: [], prio: 0.95 },
+  { suffix: 'sus4', quality: 'sus4', req: [0, 5, 7], opt: [], prio: 0.95 },
+  { suffix: '7sus4', quality: '7sus4', req: [0, 5, 10], opt: [7], prio: 0.93 },
+  { suffix: 'add9', quality: 'add9', req: [0, 2, 4, 7], opt: [], prio: 0.96 },
+  { suffix: 'madd9', quality: 'madd9', req: [0, 2, 3, 7], opt: [], prio: 0.94 },
+  { suffix: '6', quality: 'maj6', req: [0, 4, 7, 9], opt: [], prio: 0.95 },
+  { suffix: 'm6', quality: 'min6', req: [0, 3, 7, 9], opt: [], prio: 0.94 },
+  { suffix: '9', quality: 'dom9', req: [0, 2, 4, 10], opt: [7], prio: 0.94 },
+  { suffix: 'maj9', quality: 'maj9', req: [0, 2, 4, 11], opt: [7], prio: 0.94 },
+  { suffix: 'm9', quality: 'min9', req: [0, 2, 3, 10], opt: [7], prio: 0.94 },
 ];
+
+// Mirrors WINNING_BEAM_CONFIG in src/guitar_ml/live/ensemble_backend.py
+const BEAM_CFG = {
+  beamWidth: 8,
+  topKPerString: 3,
+  maxCandidates: 24,
+  silentLogitBias: -0.20,
+  pitchLogitWeight: 0.35,
+  offsetThreshold: 0.70,
+  onsetGuardThreshold: 0.42,
+  offsetPenalty: 1.8,
+  sameFretHoldBonus: 0.50,
+  samePitchSwitchPenalty: 1.90,
+  handMoveCost: 0.09,
+  maxComfortableSpan: 4,
+  spanOverflowCost: 0.90,
+  duplicatePitchPenalty: 3.50,
+  handEmaAlpha: 0.25,
+};
+
+// Mirrors CERTAINTY_PRESETS["high"] in src/guitar_ml/decoding/stability.py
+const STAB_HIGH = {
+  enterConfidence: 0.68,
+  onsetEnterConfidence: 0.52,
+  exitConfidence: 0.34,
+  switchConfidence: 0.85,
+  onsetThreshold: 0.35,
+  minStableFrames: 6,
+  relativeCertaintyRatio: 0.68,
+  dedupeSamePitch: true,
+};
 
 export function midiToName(midi) {
   return `${NOTE_NAMES[midi % 12]}${Math.floor(midi / 12) - 1}`;
 }
 
 function sigmoid(x) {
-  return 1 / (1 + Math.exp(-Math.max(-20, Math.min(20, x))));
+  return 1 / (1 + Math.exp(-Math.max(-30, Math.min(30, x))));
 }
 
 function softmax21(logits, offset) {
@@ -37,213 +83,288 @@ function softmax21(logits, offset) {
     out[i] = Math.exp(logits[offset + i] - maxV);
     sum += out[i];
   }
-  for (let i = 0; i < 21; i++) out[i] /= sum;
+  const inv = 1 / (sum + 1e-12);
+  for (let i = 0; i < 21; i++) out[i] *= inv;
   return out;
 }
 
-/** Enumerate physically playable (string, fret) options for a single MIDI pitch. */
-function pitchCandidates(midi) {
-  const opts = [];
-  for (let s = 0; s < 6; s++) {
-    const f = midi - OPEN_MIDI[s];
-    if (f >= 0 && f <= MAX_FRET) opts.push([s, f]);
-  }
-  return opts;
+function logSoftmax21Into(src, srcOff, dst, dstOff) {
+  let maxV = -Infinity;
+  for (let i = 0; i < 21; i++) if (src[srcOff + i] > maxV) maxV = src[srcOff + i];
+  let sum = 0;
+  for (let i = 0; i < 21; i++) sum += Math.exp(src[srcOff + i] - maxV);
+  const logZ = maxV + Math.log(sum + 1e-12);
+  for (let i = 0; i < 21; i++) dst[dstOff + i] = src[srcOff + i] - logZ;
 }
 
-/** Enumerate top physically playable 6-string fingerings for a set of active MIDI pitches. */
-function enumerateVoicings(pitches, frameLogits, tOffset, handCenter) {
-  const active = pitches.slice(0, 6);
-  if (!active.length) return [[-1, -1, -1, -1, -1, -1]];
-
-  const candLists = active.map((p) => {
-    const opts = pitchCandidates(p).map(([s, f]) => {
-      const base = tOffset + s * 21;
-      const timbre = frameLogits[base + f] - frameLogits[base + SILENT];
-      return { s, f, timbre };
-    });
-    opts.sort((a, b) => b.timbre - a.timbre);
-    return opts.slice(0, 3);
-  });
-
-  const results = [];
-  const usedStrings = new Uint8Array(6);
-  const current = [-1, -1, -1, -1, -1, -1];
-
-  function dfs(idx, minF, maxF, scoreSum) {
-    if (results.length >= 24) return;
-    if (idx === candLists.length) {
-      results.push({ frets: current.slice(), score: scoreSum });
-      return;
-    }
-    for (const c of candLists[idx]) {
-      if (usedStrings[c.s]) continue;
-      const nMin = c.f > 0 ? Math.min(minF, c.f) : minF;
-      const nMax = c.f > 0 ? Math.max(maxF, c.f) : maxF;
-      if (nMin <= MAX_FRET && nMax - nMin > 5) continue;
-      usedStrings[c.s] = 1;
-      current[c.s] = c.f;
-      const centerPen = c.f > 0 && handCenter != null ? Math.abs(c.f - handCenter) * 0.12 : 0;
-      dfs(idx + 1, nMin, nMax, scoreSum + c.timbre - centerPen);
-      usedStrings[c.s] = 0;
-      current[c.s] = -1;
-    }
-  }
-
-  dfs(0, 99, 0, 0);
-  if (!results.length) {
-    // Fallback: greedy per-pitch best unused string
-    const fallback = [-1, -1, -1, -1, -1, -1];
-    const used = new Uint8Array(6);
-    for (const list of candLists) {
-      const pick = list.find((c) => !used[c.s]);
-      if (pick) { used[pick.s] = 1; fallback[pick.s] = pick.f; }
-    }
-    return [fallback];
-  }
-  results.sort((a, b) => b.score - a.score);
-  return results.slice(0, 8).map((r) => r.frets);
-}
-
-function transitionCost(prev, curr) {
-  let prevSum = 0, prevN = 0, currSum = 0, currN = 0, retained = 0;
-  let minF = 99, maxF = 0;
-  for (let s = 0; s < 6; s++) {
-    if (prev && prev[s] > 0) { prevSum += prev[s]; prevN++; }
-    if (curr[s] > 0) {
-      currSum += curr[s]; currN++;
-      if (curr[s] < minF) minF = curr[s];
-      if (curr[s] > maxF) maxF = curr[s];
-    }
-    if (prev && prev[s] >= 0 && prev[s] === curr[s]) retained++;
-  }
-  const shift = prevN && currN ? Math.abs(currSum / currN - prevSum / prevN) : 0;
-  const span = currN >= 2 ? Math.max(0, maxF - minF - 3) : 0;
-  return 0.45 * retained - 0.35 * shift - 0.40 * span;
-}
-
-/** Decode a 100-frame ONNX output batch using pitch-fused Stage-1 + ergonomic Viterbi beam. */
-export function decodeV4Window(
-  bpFeatures,
-  frameLogits,
-  pitchLogits,
-  onsetLogits,
-  numFrames = 100,
-  prevState = null,
-  offsetLogits = null,
-) {
-  const frames = [];
-  let prevFrets = prevState?.frets ?? [-1, -1, -1, -1, -1, -1];
-  let handCenter = prevState?.handCenter ?? null;
+/** Combine fret logits, onset-guarded offset suppression, and soft pitch log-odds. */
+function prepareBeamScores(frameLogits, onsetLogits, offsetLogits, pitchLogits, numFrames) {
+  const scores = new Float32Array(numFrames * NUM_STRINGS * 21);
+  const onsetProbs = new Float32Array(numFrames * NUM_STRINGS);
+  const tmp = new Float32Array(21);
 
   for (let t = 0; t < numFrames; t++) {
-    const bpOff = t * 98;
     const pOff = t * NUM_PITCHES;
-    const fOff = t * 6 * 21;
+    for (let s = 0; s < NUM_STRINGS; s++) {
+      const fOff = (t * NUM_STRINGS + s) * 21;
+      const onP = sigmoid(onsetLogits[t * NUM_STRINGS + s]);
+      onsetProbs[t * NUM_STRINGS + s] = onP;
+      const offP = offsetLogits ? sigmoid(offsetLogits[t * NUM_STRINGS + s]) : 0;
+      const releasePen = offP >= BEAM_CFG.offsetThreshold && onP < BEAM_CFG.onsetGuardThreshold
+        ? BEAM_CFG.offsetPenalty * offP
+        : 0;
 
-    // Stage 1: 85% v9 Harmonic-Axial 49-pitch + 15% Basic Pitch
-    const active = [];
-    for (let p = 0; p < NUM_PITCHES; p++) {
-      const bpProb = bpFeatures[bpOff + p];
-      const modelProb = sigmoid(pitchLogits[pOff + p]);
-      const blend = 0.15 * bpProb + 0.85 * modelProb;
-      if (blend >= 0.42) active.push({ midi: GUITAR_MIN_MIDI + p, prob: blend });
-    }
-    active.sort((a, b) => b.prob - a.prob);
-    const topPitches = active.slice(0, 6).map((a) => a.midi);
-
-    // Stage 2: Score physically valid fingerings with acoustic timbre + pitch agreement + hand continuity
-    const candidates = enumerateVoicings(topPitches, frameLogits, fOff, handCenter);
-    let bestFrets = candidates[0];
-    let bestScore = -Infinity;
-    for (const cand of candidates) {
-      let score = transitionCost(prevFrets, cand);
-      for (let s = 0; s < 6; s++) {
-        if (cand[s] >= 0) {
-          const base = fOff + s * 21;
-          const pIdx = OPEN_MIDI[s] + cand[s] - GUITAR_MIN_MIDI;
-          const pBonus = pIdx >= 0 && pIdx < NUM_PITCHES ? 0.30 * pitchLogits[pOff + pIdx] : 0;
-          const onP = sigmoid(onsetLogits[t * 6 + s]);
-          const offP = offsetLogits ? sigmoid(offsetLogits[t * 6 + s]) : 0;
-          const offPen = offP >= 0.70 && onP < 0.42 ? 1.5 * offP : 0;
-          score += 1.25 * (frameLogits[base + cand[s]] - frameLogits[base + SILENT]) + pBonus - offPen;
+      const basePitch = OPEN_MIDI[s] - GUITAR_MIN_MIDI;
+      for (let f = 0; f < SILENT; f++) {
+        let v = frameLogits[fOff + f] - releasePen;
+        if (pitchLogits) {
+          const pIdx = Math.min(NUM_PITCHES - 1, basePitch + f);
+          v += BEAM_CFG.pitchLogitWeight * pitchLogits[pOff + pIdx];
         }
+        tmp[f] = v;
       }
-      if (score > bestScore) { bestScore = score; bestFrets = cand; }
+      tmp[SILENT] = frameLogits[fOff + SILENT] + BEAM_CFG.silentLogitBias;
+      logSoftmax21Into(tmp, 0, scores, fOff);
     }
-
-    // Compute per-string confidence (blending Stage-1 pitch certainty & softmax)
-    const confs = [0, 0, 0, 0, 0, 0];
-    const fretted = [];
-    for (let s = 0; s < 6; s++) {
-      const f = bestFrets[s];
-      if (f >= 0) {
-        const probs = softmax21(frameLogits, fOff + s * 21);
-        const pIdx = OPEN_MIDI[s] + f - GUITAR_MIN_MIDI;
-        const s1 = pIdx >= 0 && pIdx < NUM_PITCHES
-          ? 0.15 * bpFeatures[bpOff + pIdx] + 0.85 * sigmoid(pitchLogits[pOff + pIdx])
-          : probs[f];
-        confs[s] = Math.max(probs[f], s1);
-        if (f > 0) fretted.push(f);
-      }
-    }
-
-    if (fretted.length) {
-      const avg = fretted.reduce((a, b) => a + b, 0) / fretted.length;
-      handCenter = handCenter == null ? avg : 0.72 * handCenter + 0.28 * avg;
-    }
-
-    const onsets = [];
-    for (let s = 0; s < 6; s++) onsets.push(sigmoid(onsetLogits[t * 6 + s]));
-
-    prevFrets = bestFrets;
-    frames.push({ frets: bestFrets, confs, onsets, handCenter });
   }
-
-  return stabilizeFrames(frames);
+  return { scores, onsetProbs };
 }
 
-/** Schmitt-trigger display stabilizer (enter >= 0.52, hold >= 0.28, pitch dedup). */
-function stabilizeFrames(rawFrames) {
-  const locked = [-1, -1, -1, -1, -1, -1];
-  return rawFrames.map((fr) => {
-    const outFrets = [-1, -1, -1, -1, -1, -1];
-    const outConfs = [0, 0, 0, 0, 0, 0];
-    const seenMidi = new Map();
+/** Prune 21^6 voicings per frame down to top-scoring acoustic chord candidates. */
+function enumerateFrameVoicings(scores, frameBase) {
+  let beam = [{ sc: 0, frets: [] }];
+  for (let s = 0; s < NUM_STRINGS; s++) {
+    const rowOff = frameBase + s * 21;
+    // Find top-K fret indices + always include SILENT
+    const idx = [];
+    for (let f = 0; f < 21; f++) idx.push(f);
+    idx.sort((a, b) => scores[rowOff + b] - scores[rowOff + a]);
+    const cands = idx.slice(0, BEAM_CFG.topKPerString);
+    if (!cands.includes(SILENT)) cands.push(SILENT);
 
-    for (let s = 0; s < 6; s++) {
-      const f = fr.frets[s];
-      const c = fr.confs[s];
-      const hasOnset = fr.onsets[s] >= 0.42;
-      if (locked[s] === -1) {
-        if (f >= 0 && c >= 0.52) locked[s] = f;
-      } else if (f === locked[s]) {
-        if (c < 0.26) locked[s] = -1;
-      } else if (f === -1) {
-        if (c < 0.26) locked[s] = -1;
-      } else if (c >= 0.76 || (hasOnset && c >= 0.52)) {
-        locked[s] = f;
+    const next = [];
+    for (let b = 0; b < beam.length; b++) {
+      const item = beam[b];
+      for (let c = 0; c < cands.length; c++) {
+        const fret = cands[c];
+        next.push({ sc: item.sc + scores[rowOff + fret], frets: item.frets.concat(fret) });
       }
+    }
+    next.sort((a, b) => b.sc - a.sc);
+    beam = next.slice(0, BEAM_CFG.maxCandidates);
+  }
+  return beam;
+}
 
-      if (locked[s] >= 0) {
-        const midi = OPEN_MIDI[s] + locked[s];
-        const prev = seenMidi.get(midi);
-        const effConf = f === locked[s] ? c : 0.62;
-        if (!prev || effConf > prev.c) {
-          if (prev) { outFrets[prev.s] = -1; outConfs[prev.s] = 0; }
-          seenMidi.set(midi, { s, c: effConf });
-          outFrets[s] = locked[s];
-          outConfs[s] = effConf;
+function voicingErgonomicCost(frets) {
+  let minF = 99, maxF = 0, frettedN = 0;
+  let cost = 0;
+  const seen = new Set();
+  for (let s = 0; s < NUM_STRINGS; s++) {
+    const f = frets[s];
+    if (f === SILENT) continue;
+    if (f > 0 && f <= MAX_FRET) {
+      frettedN++;
+      if (f < minF) minF = f;
+      if (f > maxF) maxF = f;
+    }
+    const midi = OPEN_MIDI[s] + f;
+    if (seen.has(midi)) cost += BEAM_CFG.duplicatePitchPenalty;
+    else seen.add(midi);
+  }
+  if (frettedN >= 2 && maxF - minF > BEAM_CFG.maxComfortableSpan) {
+    cost += BEAM_CFG.spanOverflowCost * (maxF - minF - BEAM_CFG.maxComfortableSpan);
+  }
+  return cost;
+}
+
+function transitionScore(prevHyp, frets, onsetProbs, tBase) {
+  let bonus = 0;
+  const prevPitches = new Map();
+  for (let s = 0; s < NUM_STRINGS; s++) {
+    if (prevHyp.frets[s] !== SILENT) prevPitches.set(OPEN_MIDI[s] + prevHyp.frets[s], s);
+  }
+  let frettedSum = 0, frettedN = 0;
+  for (let s = 0; s < NUM_STRINGS; s++) {
+    const f = frets[s];
+    if (f === SILENT) continue;
+    if (f > 0 && f <= MAX_FRET) { frettedSum += f; frettedN++; }
+    if (f === prevHyp.frets[s]) {
+      bonus += BEAM_CFG.sameFretHoldBonus;
+    } else {
+      const prevS = prevPitches.get(OPEN_MIDI[s] + f);
+      if (prevS !== undefined && prevS !== s && onsetProbs[tBase + s] < BEAM_CFG.onsetGuardThreshold) {
+        bonus -= BEAM_CFG.samePitchSwitchPenalty;
+      }
+    }
+  }
+  let newCenter = prevHyp.handCenter;
+  if (frettedN > 0) {
+    const meanF = frettedSum / frettedN;
+    bonus -= BEAM_CFG.handMoveCost * Math.abs(meanF - prevHyp.handCenter);
+    newCenter = (1 - BEAM_CFG.handEmaAlpha) * prevHyp.handCenter + BEAM_CFG.handEmaAlpha * meanF;
+  }
+  return { bonus, newCenter };
+}
+
+/** Decode `[T, 6, 21]` logits via StatefulBeamFretboardTracker Viterbi beam search. */
+export function decodeBeamSequence(frameLogits, onsetLogits, offsetLogits, pitchLogits, numFrames, initState = null) {
+  const { scores, onsetProbs } = prepareBeamScores(frameLogits, onsetLogits, offsetLogits, pitchLogits, numFrames);
+  const initFrets = initState?.frets
+    ? initState.frets.map((f) => (f < 0 ? SILENT : f))
+    : [SILENT, SILENT, SILENT, SILENT, SILENT, SILENT];
+  let beam = [{ score: 0, frets: initFrets, handCenter: initState?.handCenter ?? 3.0 }];
+  const backpointers = new Array(numFrames);
+
+  for (let t = 0; t < numFrames; t++) {
+    const voicings = enumerateFrameVoicings(scores, t * NUM_STRINGS * 21);
+    const ergCosts = voicings.map((v) => voicingErgonomicCost(v.frets));
+    const candidates = new Map();
+
+    for (let p = 0; p < beam.length; p++) {
+      const hyp = beam[p];
+      for (let v = 0; v < voicings.length; v++) {
+        const { sc, frets } = voicings[v];
+        const { bonus, newCenter } = transitionScore(hyp, frets, onsetProbs, t * NUM_STRINGS);
+        const tot = hyp.score + sc - ergCosts[v] + bonus;
+        const key = frets.join(',');
+        const prev = candidates.get(key);
+        if (!prev || tot > prev.tot) candidates.set(key, { tot, newCenter, prevIdx: p, frets });
+      }
+    }
+
+    const ranked = Array.from(candidates.values())
+      .sort((a, b) => b.tot - a.tot)
+      .slice(0, BEAM_CFG.beamWidth);
+    const maxSc = ranked[0].tot;
+    backpointers[t] = ranked.map((r) => ({ prevIdx: r.prevIdx, frets: r.frets, handCenter: r.newCenter }));
+    beam = ranked.map((r) => ({ score: r.tot - maxSc, frets: r.frets, handCenter: r.newCenter }));
+  }
+
+  const rawFrets = new Array(numFrames);
+  const centers = new Float32Array(numFrames);
+  let cur = 0;
+  for (let t = numFrames - 1; t >= 0; t--) {
+    const bp = backpointers[t][cur];
+    rawFrets[t] = bp.frets;
+    centers[t] = bp.handCenter;
+    cur = bp.prevIdx;
+  }
+  return { rawFrets, onsetProbs, centers };
+}
+
+/** Suppress transient single-string fret flashes shorter than minFrames (mirrors stability.py). */
+function suppressShortRuns(stable, minFrames) {
+  if (minFrames <= 1 || !stable.length) return;
+  const n = stable.length;
+  for (let s = 0; s < NUM_STRINGS; s++) {
+    let t = 0;
+    while (t < n) {
+      const val = stable[t][s];
+      let end = t + 1;
+      while (end < n && stable[end][s] === val) end++;
+      if (val !== SILENT && end - t < minFrames) {
+        const left = t > 0 ? stable[t - 1][s] : SILENT;
+        const right = end < n ? stable[end][s] : SILENT;
+        const fill = left === right ? left : SILENT;
+        for (let k = t; k < end; k++) stable[k][s] = fill;
+      }
+      t = end;
+    }
+  }
+}
+
+/** High-certainty Schmitt-trigger display stabilizer (exact port of src/guitar_ml/decoding/stability.py). */
+export function stabilizeForDisplay(frameLogits, rawFrets, onsetProbs, numFrames, options = {}) {
+  const cfg = { ...STAB_HIGH, ...options };
+  let locked = options.initialLockedFrets
+    ? options.initialLockedFrets.map((f) => (f < 0 ? SILENT : f))
+    : [SILENT, SILENT, SILENT, SILENT, SILENT, SILENT];
+
+  const allProbs = new Array(numFrames);
+  const stable = new Array(numFrames);
+
+  for (let t = 0; t < numFrames; t++) {
+    const frameProbs = new Array(NUM_STRINGS);
+    for (let s = 0; s < NUM_STRINGS; s++) {
+      frameProbs[s] = softmax21(frameLogits, (t * NUM_STRINGS + s) * 21);
+    }
+    allProbs[t] = frameProbs;
+
+    const next = locked.slice();
+    for (let s = 0; s < NUM_STRINGS; s++) {
+      const cand = rawFrets[t][s];
+      const cur = locked[s];
+      const hasOnset = onsetProbs[t * NUM_STRINGS + s] >= cfg.onsetThreshold;
+      const enterThr = hasOnset ? cfg.onsetEnterConfidence : cfg.enterConfidence;
+
+      if (cur === SILENT) {
+        if (cand !== SILENT && frameProbs[s][cand] >= enterThr) next[s] = cand;
+      } else if (cand === cur || cand === SILENT) {
+        // Hold currently locked fret until its OWN probability drops below exitConfidence
+        if (frameProbs[s][cur] < cfg.exitConfidence) next[s] = SILENT;
+      } else {
+        const candP = frameProbs[s][cand];
+        const curP = frameProbs[s][cur];
+        if (hasOnset && candP >= cfg.onsetEnterConfidence) next[s] = cand;
+        else if (candP >= cfg.switchConfidence && curP < cfg.exitConfidence) next[s] = cand;
+        else if (curP < cfg.exitConfidence) next[s] = SILENT;
+      }
+    }
+
+    if (cfg.dedupeSamePitch) {
+      const pitchBest = new Map();
+      for (let s = 0; s < NUM_STRINGS; s++) {
+        const f = next[s];
+        if (f === SILENT || f > MAX_FRET) continue;
+        const midi = OPEN_MIDI[s] + f;
+        const score = frameProbs[s][f] + (locked[s] === f ? 0.12 : 0);
+        const existing = pitchBest.get(midi);
+        if (!existing) {
+          pitchBest.set(midi, { score, s });
+        } else if (score > existing.score) {
+          next[existing.s] = SILENT;
+          pitchBest.set(midi, { score, s });
+        } else {
+          next[s] = SILENT;
         }
       }
     }
 
+    if (cfg.relativeCertaintyRatio > 0) {
+      let maxConf = 0, activeN = 0;
+      for (let s = 0; s < NUM_STRINGS; s++) {
+        if (next[s] !== SILENT) {
+          activeN++;
+          if (frameProbs[s][next[s]] > maxConf) maxConf = frameProbs[s][next[s]];
+        }
+      }
+      if (activeN >= 2) {
+        const floor = maxConf * cfg.relativeCertaintyRatio;
+        for (let s = 0; s < NUM_STRINGS; s++) {
+          const f = next[s];
+          if (f === SILENT || locked[s] === f) continue;
+          if (frameProbs[s][f] < floor && onsetProbs[t * NUM_STRINGS + s] < cfg.onsetThreshold) {
+            next[s] = SILENT;
+          }
+        }
+      }
+    }
+
+    stable[t] = next;
+    locked = next;
+  }
+
+  suppressShortRuns(stable, cfg.minStableFrames);
+
+  return stable.map((row, t) => {
+    const outFrets = row.map((f) => (f === SILENT ? -1 : f));
+    const outConfs = row.map((f, s) => (f === SILENT ? 0 : allProbs[t][s][f]));
     const chord = identifyChord(outFrets);
     const activeConfs = outConfs.filter((x) => x > 0);
     const certainty = activeConfs.length
       ? activeConfs.reduce((a, b) => a + b, 0) / activeConfs.length
       : 0;
-
     return {
       frets: outFrets,
       confs: outConfs,
@@ -252,52 +373,114 @@ function stabilizeFrames(rawFrames) {
       notes: chord.notes,
       intervals: chord.intervals,
       certainty,
-      handCenter: fr.handCenter,
     };
   });
 }
 
-/** Identify chord symbol & per-string interval labels from 6-string fret positions. */
+/** Run full beam decoding + high-certainty display stabilization on `[T, ...]` logits. */
+export function decodeBeamAndStabilize(
+  frameLogits,
+  onsetLogits,
+  offsetLogits,
+  pitchLogits,
+  numFrames,
+  options = {},
+) {
+  const { rawFrets, onsetProbs, centers } = decodeBeamSequence(
+    frameLogits,
+    onsetLogits,
+    offsetLogits,
+    pitchLogits,
+    numFrames,
+    options.prevState ?? null,
+  );
+  const frames = stabilizeForDisplay(frameLogits, rawFrets, onsetProbs, numFrames, {
+    initialLockedFrets: options.prevState?.frets ?? null,
+    minStableFrames: options.minStableFrames ?? STAB_HIGH.minStableFrames,
+  });
+  for (let t = 0; t < frames.length; t++) frames[t].handCenter = centers[t];
+  return frames;
+}
+
+/** Backwards-compatible wrapper for callers expecting the previous signature. */
+export function decodeV4Window(
+  _bpFeatures,
+  frameLogits,
+  pitchLogits,
+  onsetLogits,
+  numFrames = 100,
+  prevState = null,
+  offsetLogits = null,
+  minStableFrames = STAB_HIGH.minStableFrames,
+) {
+  return decodeBeamAndStabilize(frameLogits, onsetLogits, offsetLogits, pitchLogits, numFrames, {
+    prevState,
+    minStableFrames,
+  });
+}
+
+/** Identify chord symbol & per-string interval labels (exact port of src/guitar_ml/decoding/chords.py). */
 export function identifyChord(frets) {
-  const midis = [];
-  for (let s = 0; s < 6; s++) if (frets[s] >= 0) midis.push(OPEN_MIDI[s] + frets[s]);
-  if (!midis.length) return { symbol: '-', quality: 'Listening...', notes: [], intervals: Array(6).fill(null) };
-
-  const uniqueNotes = [...new Set(midis.map((m) => midiToName(m)))];
-  const pcs = [...new Set(midis.map((m) => m % 12))];
-  const bassPc = Math.min(...midis) % 12;
-
-  if (pcs.length === 1) {
-    const root = NOTE_NAMES[pcs[0]];
-    const ivs = frets.map((f) => (f >= 0 ? 'R' : null));
-    return { symbol: root, quality: 'Single note', notes: uniqueNotes, intervals: ivs };
+  const active = [];
+  for (let s = 0; s < NUM_STRINGS; s++) {
+    const f = frets[s];
+    if (f >= 0 && f <= MAX_FRET && f !== SILENT) active.push({ s, f, midi: OPEN_MIDI[s] + f });
+  }
+  if (!active.length) {
+    return { symbol: '-', quality: 'Listening...', notes: [], intervals: Array(NUM_STRINGS).fill(null) };
   }
 
-  let best = { score: -99, root: bassPc, tpl: CHORD_TEMPLATES[0] };
-  for (const root of pcs) {
-    const rel = new Set(pcs.map((pc) => (pc - root + 12) % 12));
+  active.sort((a, b) => a.midi - b.midi);
+  const bassPc = active[0].midi % 12;
+  const bassName = NOTE_NAMES[bassPc];
+  const uniqueNotes = [...new Set(active.map((a) => midiToName(a.midi)))];
+  const pcs = [...new Set(active.map((a) => a.midi % 12))];
+
+  if (pcs.length === 1) {
+    return {
+      symbol: bassName,
+      quality: 'Single note',
+      notes: uniqueNotes,
+      intervals: frets.map((f) => (f >= 0 && f !== SILENT ? 'R' : null)),
+    };
+  }
+
+  let best = null;
+  for (const rootPc of pcs) {
+    const rel = new Set(pcs.map((pc) => (pc - rootPc + 12) % 12));
     for (const tpl of CHORD_TEMPLATES) {
-      let hits = 0;
-      for (const iv of tpl.intervals) if (rel.has(iv)) hits++;
-      const extra = rel.size - hits;
-      const missing = tpl.intervals.length - hits;
-      const bassBonus = root === bassPc ? 0.6 : 0;
-      const score = hits * 2.0 - missing * 1.6 - extra * 0.9 + bassBonus;
-      if (score > best.score) best = { score, root, tpl };
+      if (!tpl.req.every((iv) => rel.has(iv))) continue;
+      const allowed = new Set([...tpl.req, ...tpl.opt]);
+      let extra = 0, matched = 0;
+      for (const iv of rel) {
+        if (allowed.has(iv)) matched++;
+        else extra++;
+      }
+      if (extra > 1) continue;
+      let score = tpl.prio * 10.0 - extra * 3.5 + matched * 0.6;
+      if (rootPc === bassPc) score += 1.4;
+      if (extra === 0) score += 1.2;
+      if (!best || score > best.score) best = { score, rootPc, suffix: tpl.suffix, quality: tpl.quality };
     }
   }
 
-  const rootName = NOTE_NAMES[best.root];
-  const slash = best.root !== bassPc && best.tpl.intervals.includes((bassPc - best.root + 12) % 12)
-    ? `/${NOTE_NAMES[bassPc]}`
-    : '';
-  const symbol = `${rootName}${best.tpl.name}${slash}`;
-  const ivLabels = { 0: 'R', 2: '2', 3: 'b3', 4: '3', 5: '4', 6: 'b5', 7: '5', 10: 'b7', 11: '7' };
+  let rootPc = bassPc, suffix = '', quality = 'cluster';
+  if (best) {
+    rootPc = best.rootPc;
+    suffix = best.suffix;
+    quality = best.quality;
+  } else {
+    const relBass = new Set(pcs.map((pc) => (pc - bassPc + 12) % 12));
+    if (relBass.size === 2 && relBass.has(4)) { suffix = '(no5)'; quality = 'major-dyad'; }
+    else if (relBass.size === 2 && relBass.has(3)) { suffix = 'm(no5)'; quality = 'minor-dyad'; }
+  }
+
+  const slash = rootPc !== bassPc ? `/${bassName}` : '';
+  const symbol = `${NOTE_NAMES[rootPc]}${suffix}${slash}`;
   const intervals = frets.map((f, s) => {
-    if (f < 0) return null;
-    const semi = ((OPEN_MIDI[s] + f) % 12 - best.root + 12) % 12;
-    return ivLabels[semi] || '•';
+    if (f < 0 || f === SILENT) return null;
+    return INTERVAL_LABELS[((OPEN_MIDI[s] + f) % 12 - rootPc + 12) % 12] || '•';
   });
 
-  return { symbol, quality: `${uniqueNotes.length} notes active`, notes: uniqueNotes, intervals };
+  return { symbol, quality, notes: uniqueNotes, intervals };
 }

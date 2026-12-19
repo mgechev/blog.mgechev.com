@@ -1,6 +1,6 @@
 /** Interactive in-browser guitar-ml live fretboard demo (demo WAV clips + live Mic/iRig). */
 
-import { BrowserGuitarV4Engine } from './onnx_engine.js?v=3';
+import { BrowserGuitarV4Engine } from './onnx_engine.js?v=4';
 import { mountCompactPipelineChart } from './pipeline_chart.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -232,6 +232,7 @@ export function mountLiveDemo(root, assetBase) {
       statusPill.textContent = 'Live Mic / Audio Interface active (running ONNX in browser)';
 
       let prevState = null;
+      let quietHops = 0;
       const loop = async () => {
         if (!micRunning) return;
         const snap = ring.slice();
@@ -239,16 +240,20 @@ export function mountLiveDemo(root, assetBase) {
         for (let i = snap.length - 4096; i < snap.length; i++) rms += snap[i] * snap[i];
         rms = Math.sqrt(rms / 4096);
         if (rms > 0.0025) {
-          const { frames, ms } = await engine.inferWindow(snap, sr, prevState);
-          const latest = frames[frames.length - 1];
-          if (latest) {
-            prevState = { frets: latest.frets, handCenter: latest.handCenter };
-            applyFrame(latest, `Live ONNX · ${Math.round(ms)} ms/hop · RMS ${(rms * 100).toFixed(1)}%`);
+          quietHops = 0;
+          const { frame, ms } = await engine.inferLiveHop(snap, sr, prevState);
+          if (frame) {
+            prevState = { frets: frame.frets, handCenter: frame.handCenter };
+            applyFrame(frame, `Live ONNX · ${Math.round(ms)} ms/hop · RMS ${(rms * 100).toFixed(1)}%`);
           }
         } else {
-          chordVal.textContent = '-';
-          notesLine.textContent = 'Pluck a string or strum a chord...';
-          renderFretboardSvg(svg, null);
+          quietHops++;
+          if (quietHops >= 3) {
+            prevState = null;
+            chordVal.textContent = '-';
+            notesLine.textContent = 'Pluck a string or strum a chord...';
+            renderFretboardSvg(svg, null);
+          }
         }
         if (micRunning) setTimeout(loop, 60);
       };

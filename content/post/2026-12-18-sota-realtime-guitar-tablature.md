@@ -107,7 +107,7 @@ Because the Harmonic-Axial front-end uses parallel dilated convolutions with zer
 
 <script type="module">
 import { mountAxialPipelineChart } from '/assets/guitar-ml/pipeline_chart_axial.js';
-import { mountLiveDemo } from '/assets/guitar-ml/live_demo.js?v=3';
+import { mountLiveDemo } from '/assets/guitar-ml/live_demo.js?v=4';
 
 const chartEl = document.getElementById('gml-pipeline-chart-axial');
 if (chartEl) mountAxialPipelineChart(chartEl);
