@@ -13,7 +13,7 @@ tags:
 - Transformers
 - Healthcare
 title: "SOTA Lung Sound Screening with Pretrained Audio Models"
-og_image: /assets/lung-screening/lung-screening-poster.png
+og_image: /assets/lung-screening/stethofuse-og.png
 url: /2026/12/21/sota-lung-screening
 ---
 
