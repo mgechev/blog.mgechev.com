@@ -6,6 +6,50 @@
 
     {{ .Content }}
 
+    <figure class="talks-map-card" id="talks-world-map">
+        <div class="talks-map-header">
+            <div class="talks-map-heading-group">
+                <h2 class="talks-map-title">Speaking Footprint</h2>
+                <div class="talks-map-stats" aria-live="polite">Loading map…</div>
+            </div>
+            <div class="talks-map-mode-switch" role="group" aria-label="Filter talk locations">
+                <button type="button" class="talks-map-mode-btn is-active" data-map-mode="all" aria-pressed="true">All</button>
+                <button type="button" class="talks-map-mode-btn" data-map-mode="in-person" aria-pressed="false">In-person</button>
+                <button type="button" class="talks-map-mode-btn" data-map-mode="online" aria-pressed="false">Online</button>
+            </div>
+        </div>
+
+        <div class="talks-map-stage">
+            <svg class="talks-map-svg" viewBox="0 0 960 480" role="group" aria-label="Interactive world map of cities where Minko Gechev has given talks"></svg>
+            <div class="talks-map-tooltip" role="tooltip" hidden></div>
+            <div class="talks-map-regions" role="group" aria-label="Focus map region"></div>
+            <div class="talks-map-zoom" role="group" aria-label="Map zoom controls">
+                <button type="button" class="talks-map-zoom-btn" data-map-action="zoom-in" aria-label="Zoom in">+</button>
+                <button type="button" class="talks-map-zoom-btn" data-map-action="zoom-out" aria-label="Zoom out">&minus;</button>
+                <button type="button" class="talks-map-zoom-btn" data-map-action="reset" aria-label="Reset map zoom">&#8634;</button>
+            </div>
+        </div>
+
+        <figcaption class="talks-map-footer">
+            <span class="talks-map-legend">
+                <span class="talks-map-legend-item talks-map-legend-in-person">
+                    <span class="talks-map-swatch is-in-person" aria-hidden="true"></span>
+                    In-person
+                </span>
+                <span class="talks-map-legend-item talks-map-legend-online">
+                    <span class="talks-map-swatch is-online" aria-hidden="true"></span>
+                    Online community
+                </span>
+            </span>
+            <span class="talks-map-hint">Click any pin to explore talks</span>
+        </figcaption>
+
+        <div class="talks-map-drawer" hidden></div>
+    </figure>
+
+    {{ printf `<script type="application/json" id="talks-map-data">%s</script>` (.Site.Params.Talks | jsonify) | safeHTML }}
+    <script type="module" src="/assets/talks-map/main.js"></script>
+
     <h1>Selected Talks</h1>
 
     <div class="talks-grid">

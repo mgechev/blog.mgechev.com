@@ -1,0 +1,310 @@
+/* Speaking World Map — tailored to blog.mgechev.com minimalist aesthetic */
+:root {
+  --map-in-oklab: ;
+  --map-surface: #ffffff;
+  --map-border: #e3ebf3;
+  --map-ink: #1e293b;
+  --map-ink-muted: #64748b;
+  --map-accent: #2563eb;
+  --map-accent-soft: #eff6ff;
+  --map-online: #0d9488;
+  --map-selected: #ea580c;
+  --map-land: #e8eff6;
+  --map-land-visited: #bcdbfa;
+  --map-land-visited-hover: #a5cef8;
+  --map-land-online: #c7eae4;
+  --map-ocean-top: #f8fbff;
+  --map-ocean-bottom: #e7f1fb;
+}
+@supports (background: linear-gradient(in oklab, white, black)) {
+  :root { --map-in-oklab: in oklab; }
+}
+
+.talks-map-card {
+  margin: 26px 0 34px;
+  background: var(--map-surface);
+  border: 1px solid var(--map-border);
+  border-radius: 14px;
+  overflow: hidden;
+  font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+}
+@supports (corner-shape: squircle) {
+  .talks-map-card { corner-shape: squircle; }
+}
+.talks-map-card :where(button, a):focus-visible { outline: 2px solid var(--map-ink); outline-offset: 2px; }
+
+/* Header & Mode Switch */
+.talks-map-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--map-border);
+  background: linear-gradient(to bottom var(--map-in-oklab), #ffffff, #fafcff);
+}
+.talks-map-heading-group { display: flex; flex-direction: column; gap: 5px; }
+.talks-map-title { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -0.015em; color: var(--map-ink); line-height: 1.2; }
+.talks-map-stats { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13px; color: var(--map-ink-muted); line-height: 1.3; }
+.talks-map-stat strong { color: var(--map-ink); font-weight: 600; }
+.talks-map-stat.is-muted { color: #7c8da1; }
+.talks-map-stat-sep { color: #cbd5e1; }
+
+.talks-map-mode-switch {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  gap: 2px;
+}
+.talks-map-mode-btn {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--map-ink-muted);
+  font: 500 12px/1 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  padding: 7px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background-color 150ms ease-out, color 150ms ease-out, box-shadow 150ms ease-out;
+}
+.talks-map-mode-btn:hover:not(.is-active) { color: var(--map-ink); }
+.talks-map-mode-btn.is-active { background: #ffffff; color: var(--map-ink); box-shadow: 0 1px 3px rgb(15 23 42 / 0.1); }
+
+/* Map Stage & Cartography */
+.talks-map-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 2 / 1;
+  background: radial-gradient(ellipse 85% 75% at 50% 42%, var(--map-ocean-top) 0%, #eef5fc 65%, var(--map-ocean-bottom) 100%);
+  overflow: hidden;
+  user-select: none;
+}
+.talks-map-svg { display: block; width: 100%; height: 100%; touch-action: pan-y; }
+.talks-map-svg.is-zoomed { cursor: grab; touch-action: none; }
+.talks-map-svg.is-panning { cursor: grabbing; }
+.talks-map-grid, .talks-map-equator { fill: none; vector-effect: non-scaling-stroke; }
+.talks-map-grid { stroke: #b5d1ee; stroke-opacity: 0.4; stroke-width: 0.55; }
+.talks-map-equator { stroke: #94bde8; stroke-opacity: 0.52; stroke-width: 0.7; stroke-dasharray: 3 4; }
+.talks-map-country {
+  fill: var(--map-land);
+  stroke: #ffffff;
+  stroke-width: 0.65;
+  vector-effect: non-scaling-stroke;
+  transition: fill 220ms ease-out;
+}
+.talks-map-country.is-visited { fill: var(--map-land-visited); }
+.talks-map-country.is-visited:hover { fill: var(--map-land-visited-hover); }
+.talks-map-country.is-visited-online { fill: var(--map-land-online); }
+
+/* Location Pins */
+.talks-map-pin { cursor: pointer; outline: none; }
+.talks-map-pin-hit { fill: transparent; }
+.talks-map-pin-halo {
+  fill: var(--map-accent);
+  fill-opacity: 0.2;
+  transition: fill-opacity 180ms ease-out, fill 180ms ease-out, transform 200ms ease-out;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.talks-map-pin-core {
+  fill: url(#talks-pin-grad);
+  stroke: #ffffff;
+  stroke-width: 1.45px;
+  filter: drop-shadow(0 1px 2px rgb(30 58 138 / 0.28));
+  transition: transform 180ms ease-out, fill 180ms ease-out;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.talks-map-pin.is-online .talks-map-pin-halo { fill: var(--map-online); fill-opacity: 0.16; }
+.talks-map-pin.is-online .talks-map-pin-core { fill: #ffffff; stroke: var(--map-online); filter: drop-shadow(0 1px 1.5px rgb(13 148 136 / 0.22)); }
+.talks-map-pin:is(:hover, :focus-visible) .talks-map-pin-halo { fill-opacity: 0.34; }
+.talks-map-pin:focus-visible .talks-map-pin-core { stroke: #0f172a; }
+@media (prefers-reduced-motion: no-preference) {
+  .talks-map-pin:is(:hover, :focus-visible) .talks-map-pin-core { transform: scale(1.22); }
+  .talks-map-pin:is(:hover, :focus-visible) .talks-map-pin-halo { transform: scale(1.28); }
+}
+.talks-map-pin.is-selected .talks-map-pin-halo { fill: var(--map-selected); fill-opacity: 0.3; }
+.talks-map-pin.is-selected .talks-map-pin-core { fill: url(#talks-pin-active); stroke: #ffffff; }
+
+/* Floating Camera Controls */
+.talks-map-regions, .talks-map-zoom {
+  position: absolute;
+  inset-block-end: 12px;
+  background: rgb(255 255 255 / 0.88);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgb(203 213 225 / 0.78);
+  box-shadow: 0 2px 10px rgb(15 23 42 / 0.08);
+}
+.talks-map-regions { inset-inline-start: 12px; display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; border-radius: 999px; }
+.talks-map-region-btn {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--map-ink-muted);
+  font: 500 11.5px/1 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  padding: 6px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background-color 150ms ease-out, color 150ms ease-out;
+}
+.talks-map-region-btn:hover:not(.is-active) { color: var(--map-ink); background: rgb(226 232 240 / 0.55); }
+.talks-map-region-btn.is-active { background: var(--map-accent); color: #ffffff; }
+
+.talks-map-zoom { inset-inline-end: 12px; display: inline-flex; align-items: center; gap: 2px; padding: 3px; border-radius: 9px; }
+.talks-map-zoom-btn {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--map-ink);
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  font: 600 15px/1 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 150ms ease-out, color 150ms ease-out;
+}
+.talks-map-zoom-btn:hover { background: var(--map-accent-soft); color: var(--map-accent); }
+.talks-map-zoom-btn[data-map-action='reset'] { font-size: 13px; }
+
+/* Tooltip */
+.talks-map-tooltip {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  z-index: 20;
+  pointer-events: none;
+  max-width: 255px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: rgb(15 23 42 / 0.94);
+  color: #f8fafc;
+  box-shadow: 0 10px 26px rgb(15 23 42 / 0.25);
+  font-size: 12.5px;
+  line-height: 1.35;
+}
+.talks-map-tooltip-head { display: flex; align-items: center; gap: 6px; margin-bottom: 3px; }
+.talks-map-tooltip-flag { font-size: 14px; line-height: 1; }
+.talks-map-tooltip-city { font-weight: 600; color: #ffffff; }
+.talks-map-tooltip-sub { color: #cbd5e1; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.talks-map-tooltip-hint { margin-top: 4px; font-size: 11px; color: #93c5fd; }
+
+/* Legend Footer & Location Drawer */
+.talks-map-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 10px 20px;
+  border-top: 1px solid var(--map-border);
+  background: #fafcff;
+  font-size: 12px;
+  color: var(--map-ink-muted);
+}
+.talks-map-legend { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 14px; }
+.talks-map-legend-item { display: inline-flex; align-items: center; gap: 6px; }
+.talks-map-legend-item[hidden] { display: none; }
+.talks-map-swatch { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.talks-map-swatch.is-in-person { background: var(--map-accent); box-shadow: 0 0 0 3px rgb(37 99 235 / 0.18); }
+.talks-map-swatch.is-online { background: #ffffff; border: 2px solid var(--map-online); }
+.talks-map-hint { color: #7c8da1; }
+
+.talks-map-drawer { border-top: 1px solid var(--map-border); background: #ffffff; padding: 16px 20px 18px; }
+.talks-map-drawer-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.talks-map-drawer-title { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.talks-map-drawer-title h3 { margin: 0; font-size: 15px; font-weight: 700; color: var(--map-ink); }
+.talks-map-drawer-flag { font-size: 18px; line-height: 1; }
+.talks-map-drawer-count {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--map-accent);
+  background: var(--map-accent-soft);
+  padding: 3px 9px;
+  border-radius: 999px;
+}
+.talks-map-drawer-close {
+  appearance: none;
+  border: 1px solid var(--map-border);
+  background: #ffffff;
+  color: var(--map-ink-muted);
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 150ms ease-out, color 150ms ease-out;
+}
+.talks-map-drawer-close:hover { background: #f1f5f9; color: var(--map-ink); }
+
+.talks-map-drawer-list {
+  list-style: none;
+  margin: 0;
+  padding: 0 4px 10px 0;
+  max-height: 248px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e1 transparent;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.talks .talks-map-drawer-list > li {
+  margin: 0;
+  list-style-type: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+  padding: 10px 12px;
+  border-radius: 9px;
+  background: #f8fafc;
+  border: 1px solid #edf2f7;
+  line-height: 1.35;
+}
+.talks-map-drawer-talk-title { font-size: 13.5px; font-weight: 600; color: var(--map-ink); display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.talks-map-badge-online {
+  font-size: 10.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--map-online);
+  background: #f0fdfa;
+  border: 1px solid #99f6e4;
+  padding: 1px 6px;
+  border-radius: 999px;
+}
+.talks-map-drawer-meta { font-size: 12px; color: var(--map-ink-muted); margin-top: 2px; }
+.talks-map-drawer-links { display: inline-flex; gap: 6px; flex-shrink: 0; }
+.talks-map-drawer-link {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--map-accent);
+  background: #ffffff;
+  border: 1px solid #dbeafe;
+  padding: 4px 9px;
+  border-radius: 6px;
+  text-decoration: none;
+  transition: background-color 150ms ease-out, border-color 150ms ease-out;
+}
+.talks-map-drawer-link:hover { background: var(--map-accent-soft); border-color: #93c5fd; }
+
+@media (max-width: 600px) {
+  .talks-map-header { padding: 14px; }
+  .talks-map-stage { aspect-ratio: 16 / 10; }
+  .talks-map-regions { inset-block-end: 8px; inset-inline-start: 8px; max-width: calc(100% - 110px); }
+  .talks-map-region-btn { padding: 5px 8px; font-size: 11px; }
+  .talks-map-zoom { inset-block-end: 8px; inset-inline-end: 8px; }
+  .talks-map-footer, .talks-map-drawer { padding-inline: 14px; }
+  .talks-map-hint { display: none; }
+}
