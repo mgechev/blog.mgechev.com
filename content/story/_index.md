@@ -6,10 +6,19 @@ layout: page
 ---
 
 <div id="timeline" class="timeline">
-  <p class="story-header">
-    
-  </p>
-  <section class="timeline-period">
+  <section class="timeline-period" id="year-2026">
+    <header class="timeline-header">2026</header>
+    <section class="timeline-event">
+      <h1>Uber TL Web/Multiplat</h1>
+      <section>
+        <img src="/images/story/google.png">
+        <p>
+          I am leading Google's AI initiatives across web and multiplatform frameworks. The role touches most products at Google so I get to partner with leaders across Search, YouTube, Gemini, Geo, Workspace, etc. Recently I've been helping Search ship UIs at scale for AI overviews and AI mode.
+        </p>
+      </section>
+    </section>
+  </section>
+  <section class="timeline-period" id="year-2025">
     <header class="timeline-header">2025</header>
     <section class="timeline-event">
       <h1>Tech Lead for Client Frameworks at Google</h1>
@@ -36,7 +45,7 @@ layout: page
       </section>
     </section>
   </section>
-  <section class="timeline-period">
+  <section class="timeline-period" id="year-2024">
     <header class="timeline-header">2024</header>
     <section class="timeline-event">
       <h1>Core Tech Impact Award</h1>
@@ -51,7 +60,7 @@ layout: page
       </section>
     </section>
   </section>
-  <section class="timeline-period">
+  <section class="timeline-period" id="year-2023">
     <header class="timeline-header">2023</header>
     <section class="timeline-event">
       <h1>Promotion at Google</h1>
@@ -93,7 +102,7 @@ layout: page
       </section>
     </section>
   </section>
-  <section class="timeline-period">
+  <section class="timeline-period" id="year-2022">
     <header class="timeline-header">2022</header>
     <section class="timeline-event">
       <h1>Head of Product for Angular</h1>
@@ -119,6 +128,8 @@ layout: page
         </p>
       </section>
     </section>
+  </section>
+  <section class="timeline-period" id="year-2021">
     <header class="timeline-header">2021</header>
     <section class="timeline-event">
       <h1>Established Bazel DevRel</h1>
@@ -172,7 +183,7 @@ layout: page
       </section>
     </section>
   </section>
-  <section class="timeline-period">
+  <section class="timeline-period" id="year-2020">
     <header class="timeline-header">2020</header>
     <section class="timeline-event">
       <h1>Medal from the National Karate Cup</h1>
@@ -219,6 +230,8 @@ layout: page
         </p>
       </section>
     </section>
+  </section>
+  <section class="timeline-period" id="year-2019">
     <header class="timeline-header">2019</header>
     <section class="timeline-event">
       <h1>Codelyzer with 1m downloads a week</h1>
@@ -256,6 +269,8 @@ layout: page
         </p>
       </section>
     </section>
+  </section>
+  <section class="timeline-period" id="year-2018">
     <header class="timeline-header">2018</header>
     <section class="timeline-event">
       <h1>Joined Google</h1>
@@ -327,7 +342,7 @@ layout: page
       </section>
     </section>
   </section>
-  <section class="timeline-period">
+  <section class="timeline-period" id="year-2017">
     <header class="timeline-header">2017</header>
     <section class="timeline-event">
       <h1>"Switching to Angular" got published</h1>
@@ -441,7 +456,7 @@ layout: page
       </section>
     </section>
   </section>
-  <section class="timeline-period">
+  <section class="timeline-period" id="year-2016">
     <header class="timeline-header">2016</header>
     <section class="timeline-event">
       <h1>Presented "Scalable Application Architecture"</h1>
@@ -543,7 +558,7 @@ layout: page
       </section>
     </section>
   </section>
-  <section class="timeline-period">
+  <section class="timeline-period" id="year-2015">
     <header class="timeline-header">2015</header>
     <section class="timeline-event">
       <h1>Graduated MSc software engineering</h1>
@@ -568,7 +583,7 @@ layout: page
       </section>
     </section>
   </section>
-  <section class="timeline-period">
+  <section class="timeline-period" id="year-2014">
     <header class="timeline-header">2014</header>
       <section class="timeline-event">
       <h1>Gave my first international talk</h1>
@@ -594,7 +609,7 @@ layout: page
       </section>
     </section>
   </section>
-  <section class="timeline-period">
+  <section class="timeline-period" id="year-2013">
     <header class="timeline-header">2013</header>
     <section class="timeline-event">
       <h1>Wrote "AngularJS Style Guide"</h1>
@@ -619,7 +634,7 @@ layout: page
       </section>
     </section>
   </section>
-  <section class="timeline-period">
+  <section class="timeline-period" id="year-2012">
     <header class="timeline-header">2012</header>
     <section class="timeline-event">
       <h1>TA and part-time Lecturer</h1>
@@ -633,7 +648,7 @@ layout: page
       </section>
     </section>
   </section>
-  <section class="timeline-period">
+  <section class="timeline-period" id="year-2011">
     <header class="timeline-header">2011</header>
     <section class="timeline-event">
       <h1>Founded SofiaJS</h1>
@@ -651,7 +666,7 @@ layout: page
       </section>
     </section>
   </section>
-  <section class="timeline-period">
+  <section class="timeline-period" id="year-2009">
     <header class="timeline-header">2009</header>
     <section class="timeline-event">
       <h1>Award in web programming</h1>
@@ -675,7 +690,7 @@ layout: page
       </section>
     </section>
   </section>
-  <section class="timeline-period">
+  <section class="timeline-period" id="year-2008">
     <header class="timeline-header">2008</header>
     <section class="timeline-event">
       <h1>National Karate champion</h1>
@@ -701,7 +716,7 @@ layout: page
       </section>
     </section>
   </section>
-  <section class="timeline-period">
+  <section class="timeline-period" id="year-2007">
     <header class="timeline-header">2007</header>
     <section class="timeline-event">
       <h1>My first web application</h1>
@@ -718,7 +733,7 @@ layout: page
       </section>
     </section>
   </section>
-  <section class="timeline-period">
+  <section class="timeline-period" id="year-2006">
     <header class="timeline-header">2006</header>
     <section class="timeline-event">
       <h1>My first program</h1>
@@ -732,7 +747,7 @@ layout: page
       </section>
     </section>
   </section>
-  <section class="timeline-period">
+  <section class="timeline-period" id="year-2004">
     <header class="timeline-header">2004</header>
     <section class="timeline-event">
       <h1>Physics and astronomy</h1>
@@ -747,12 +762,3 @@ layout: page
     </section>
   </section>
 </div>
-
-<script>
-(function () {
-  var events = document.querySelectorAll('#timeline .timeline-event');
-  for (let i = 0; i < events.length; i += 1) {
-    events[i].classList.add((i % 2) ? 'left' : 'right');
-  }
-}());
-</script>

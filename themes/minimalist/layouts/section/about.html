@@ -1,10 +1,22 @@
 {{ partial "head.html" . }}
-<body>
+<body class="about-page">
 {{ partial "nav.html" . }}
-{{ partial "profile.html" . }}
 
-<section id="wrapper" class="home">
-    {{ .Content }}
+<main id="wrapper" class="about-wrapper">
+    <header class="about-hero">
+        <a class="about-avatar-link" href='{{ .Site.BaseURL }}about' aria-label="About Minko Gechev">
+            <img class="about-avatar" src="{{ .Site.BaseURL }}images/avatar.jpg" width="80" height="80" alt="Minko Gechev" fetchpriority="high">
+        </a>
+        <h1 class="visually-hidden">{{ .Title }}</h1>
+        {{ with .Site.Params.bio }}
+        <p class="about-role">{{ . | markdownify }}</p>
+        {{ end }}
+        {{ if .Site.Social }} {{ partial "social.html" . }} {{ end }}
+    </header>
+
+    <div class="about-content">
+        {{ .Content }}
+    </div>
 
     {{ if .Site.Params.enableDisqus }}
         {{ partial "disqus.html" . }}
@@ -15,7 +27,8 @@
     {{ end }}
 
     {{ partial "footer.html" . }}
-</section>
+</main>
 
 {{ partial "js.html" . }}
 </body>
+</html>
