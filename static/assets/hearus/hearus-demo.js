@@ -14,7 +14,7 @@ import {
   WIN_SAMPLES,
   downsampleTo16k,
   isOnnxSupported,
-} from './hearus-onnx.js?rev=2';
+} from './hearus-onnx.js?rev=3';
 
 function el(tag, cls, text = null) {
   const n = document.createElement(tag);
@@ -640,7 +640,9 @@ export function mountHearUsDemo(root, assetBase) {
     const none = !speakerEnabled[0] && !speakerEnabled[1];
     let focusCopy = 'Raw noisy room audio';
     if (isolate) {
-      if (both) focusCopy = 'Isolated · Both speakers';
+      const hasStems = mode === 'mic' || Boolean(sampleBuffers[mode]?.s1 && sampleBuffers[mode]?.s2);
+      if (!hasStems && busyStatus) focusCopy = 'Separating voices in browser...';
+      else if (both) focusCopy = 'Isolated · Both speakers';
       else if (speakerEnabled[0]) focusCopy = 'Isolated · Speaker 1 solo';
       else if (speakerEnabled[1]) focusCopy = 'Isolated · Speaker 2 solo';
       else focusCopy = 'Isolated · All muted';

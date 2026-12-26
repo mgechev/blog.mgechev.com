@@ -166,7 +166,7 @@ Using the app in real rooms also made the next steps clear:
 If you're interested in on-device audio ML or hearing accessibility, feel free to check out the code on [GitHub](https://github.com/mgechev/hear-us).
 
 <script type="module">
-import { mountHearUsDemo } from '/assets/hearus/hearus-demo.js?rev=7';
+import { mountHearUsDemo } from '/assets/hearus/hearus-demo.js?rev=9';
 import { mountDistillationDiagram } from '/assets/hearus/distillation-diagram.js?rev=3';
 
 const demoEl = document.getElementById('hearus-live-demo');
