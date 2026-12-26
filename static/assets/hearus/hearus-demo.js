@@ -1,7 +1,10 @@
 /**
- * Interactive HearUs Landscape Demo for blog.mgechev.com
- * - Pre-recorded Mode: real VoiceLock-PIT-Pro v2 separated stems + noisy multi-speaker room mix
- * - Live Mic Mode: real in-browser 8.3 MB INT8 ONNX separation (requires headphones)
+ * Interactive Voice Isolation Landscape Demo for blog.mgechev.com
+ * - Pre-recorded Mode (EN / BG): runs the 8.3 MB INT8 ONNX neural network directly
+ *   in the user's browser on the noisy room audio to generate both separated speaker
+ *   tracks on-device; automatically falls back to pre-generated WAV tracks if the
+ *   device does not support ONNX Runtime Web / WebAssembly.
+ * - Live Mic Mode: real-time in-browser ONNX separation (requires headphones).
  */
 
 import {
@@ -10,7 +13,8 @@ import {
   MODEL_SR,
   WIN_SAMPLES,
   downsampleTo16k,
-} from './hearus-onnx.js?rev=1';
+  isOnnxSupported,
+} from './hearus-onnx.js?rev=2';
 
 function el(tag, cls, text = null) {
   const n = document.createElement(tag);
@@ -55,6 +59,12 @@ function rmsFromAnalyser(analyser, buf) {
   return Math.sqrt(sum / buf.length);
 }
 
+function float32ToAudioBuffer(ctx, pcm16k) {
+  const ab = ctx.createBuffer(1, pcm16k.length, MODEL_SR);
+  ab.getChannelData(0).set(pcm16k);
+  return ab;
+}
+
 export function mountHearUsDemo(root, assetBase) {
   const onnxEngine = new BrowserHearUsEngine(assetBase);
 
@@ -64,10 +74,13 @@ export function mountHearUsDemo(root, assetBase) {
   let isolate = false;
   let isolationBlend = 1.0; // 0.5..1.0
   let speakerEnabled = [true, true]; // [Speaker 1, Speaker 2]
+  let busyStatus = null; // Non-null while loading/running ONNX
 
   // Web Audio graph for pre-recorded EN / BG clips
   let audioCtx = null;
-  const sampleBuffers = {}; // { en?: { mix, s1, s2 }, bg?: { mix, s1, s2 } }
+  // { en?: { mix, s1?, s2?, source: 'onnx'|'fallback'|null, avgMs?: number }, bg?: ... }
+  const sampleBuffers = {};
+  const stemJobs = {}; // In-flight separation promises per language
   let sampleNodes = null;
   let sampleStartCtxTime = 0;
   let sampleOffsetSec = 0;
@@ -95,12 +108,12 @@ export function mountHearUsDemo(root, assetBase) {
   const brand = el('div', 'hu-brand');
   const icon = document.createElement('img');
   icon.src = `${assetBase}/hearus-icon.png`;
-  icon.alt = 'HearUs app icon';
+  icon.alt = 'Voice isolation app icon';
   icon.className = 'hu-app-icon';
   const titleWrap = el('div', 'hu-title-wrap');
   titleWrap.append(
-    el('span', 'hu-title', 'HearUs'),
-    el('span', 'hu-subtitle', 'VoiceLock-PIT-Pro v2'),
+    el('span', 'hu-title', 'Voice Isolation'),
+    el('span', 'hu-subtitle', '8.3 MB ONNX · On-device'),
   );
   brand.append(icon, titleWrap);
 
@@ -148,7 +161,7 @@ export function mountHearUsDemo(root, assetBase) {
   mainMeter.wrap.dataset.inactive = 'true';
   heroTop.append(playBtn, heroCopy, mainMeter.wrap);
 
-  // Isolate Voices native switch (Modern Web Guidance)
+  // Isolate Voices native switch
   const switchRow = el('label', 'hu-switch-row');
   const switchLabel = el('div', 'hu-switch-label');
   switchLabel.append(
@@ -163,7 +176,7 @@ export function mountHearUsDemo(root, assetBase) {
   switchInput.checked = false;
   switchRow.append(switchLabel, switchInput);
 
-  // Isolation Blend slider (Modern Web Guidance)
+  // Isolation Blend slider
   const sliderGroup = el('div', 'hu-slider-group');
   sliderGroup.dataset.disabled = 'true';
   const sliderHead = el('div', 'hu-slider-head');
@@ -196,9 +209,9 @@ export function mountHearUsDemo(root, assetBase) {
   // Route / telemetry footer
   const routeRow = el('div', 'hu-route-row');
   const routeLeft = el('div', 'hu-route-left');
-  const routeText = el('span', '', 'Pre-recorded · 2 speakers + noise');
+  const routeText = el('span', '', 'English · 2 voices + café');
   routeLeft.append(routeText);
-  const routeMono = el('span', 'hu-route-mono', '+14.0 dB SI-SDRi');
+  const routeMono = el('span', 'hu-route-mono', isOnnxSupported() ? 'In-browser ONNX' : 'Fallback tracks');
   routeRow.append(routeLeft, routeMono);
 
   heroCard.append(
@@ -222,7 +235,7 @@ export function mountHearUsDemo(root, assetBase) {
   const micNotice = el('div', 'hu-notice');
   micNotice.hidden = true;
   micNotice.textContent =
-    'Put on headphones before starting Live Mic to prevent feedback. Loads the 8.3 MB INT8 VoiceLock ONNX model locally in your browser - no audio leaves your device.';
+    'Put on headphones before starting Live Mic to prevent feedback. Runs the 8.3 MB ONNX model locally in your browser - no audio leaves your device.';
 
   leftPane.append(heroCard, timeline, micNotice);
 
@@ -246,14 +259,14 @@ export function mountHearUsDemo(root, assetBase) {
     '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 12h2m4-6v12m4-9v6m4-4v2m4-1h-2"/></svg>';
   const allText = el('div');
   const allName = el('div', 'hu-vc-name', 'All Voices (Mix Both)');
-  const allSub = el('div', 'hu-vc-meta', 'Hear both isolated speakers together');
+  const allSub = el('div', 'hu-vc-meta', 'Enable Isolate to denoise');
   allText.append(allName, allSub);
   allLeft.append(allAvatar, allText);
   const allCheck = el('span', 'hu-check');
   allCheck.innerHTML = checkSvg();
   allCard.append(allLeft, allCheck);
 
-  function buildSpeakerCard(idx, label, initials, gradient) {
+  function buildSpeakerCard(label, initials, gradient) {
     const card = el('button', 'hu-voice-card');
     card.type = 'button';
     card.setAttribute('aria-pressed', 'true');
@@ -269,7 +282,7 @@ export function mountHearUsDemo(root, assetBase) {
     const nameEl = el('div', 'hu-vc-name', label);
     const meta = el('div', 'hu-vc-meta');
     const mini = makeBars(3, 'hu-mini-bars', 'hu-mini-bar');
-    const metaText = el('span', '', 'Ready');
+    const metaText = el('span', '', 'Male · Standby');
     meta.append(mini.wrap, metaText);
     body.append(nameEl, meta);
 
@@ -277,8 +290,8 @@ export function mountHearUsDemo(root, assetBase) {
     return { card, avatar, meta, metaText, mini };
   }
 
-  const spk1 = buildSpeakerCard(0, 'Speaker 1', 'S1', 'linear-gradient(135deg, #38bdf8, #0284c7)');
-  const spk2 = buildSpeakerCard(1, 'Speaker 2', 'S2', 'linear-gradient(135deg, #a78bfa, #7c3aed)');
+  const spk1 = buildSpeakerCard('Speaker 1', 'S1', 'linear-gradient(135deg, #38bdf8, #0284c7)');
+  const spk2 = buildSpeakerCard('Speaker 2', 'S2', 'linear-gradient(135deg, #a78bfa, #7c3aed)');
 
   voiceGrid.append(allCard, spk1.card, spk2.card);
   rightPane.append(sectionHead, voiceGrid);
@@ -298,35 +311,94 @@ export function mountHearUsDemo(root, assetBase) {
     return audioCtx;
   }
 
-  async function loadSampleBuffers(lang) {
-    if (sampleBuffers[lang]) return sampleBuffers[lang];
+  async function fetchAudioBuffer(ctx, url) {
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`Failed to fetch ${url}`);
+    return ctx.decodeAudioData(await res.arrayBuffer());
+  }
+
+  async function loadMixBuffer(lang) {
+    if (sampleBuffers[lang]?.mix) return sampleBuffers[lang];
     const ctx = ensureAudioCtx();
-    statusPill.textContent = lang === 'bg' ? 'Loading Bulgarian stems…' : 'Loading English stems…';
-    const urls = [
-      `${assetBase}/demo_${lang}_mix.wav?rev=4`,
-      `${assetBase}/demo_${lang}_speaker1.wav?rev=4`,
-      `${assetBase}/demo_${lang}_speaker2.wav?rev=4`,
-    ];
-    const [mix, s1, s2] = await Promise.all(
-      urls.map(async (u) => {
-        const res = await fetch(u);
-        if (!res.ok) throw new Error(`Failed to fetch ${u}`);
-        return ctx.decodeAudioData(await res.arrayBuffer());
-      }),
-    );
-    sampleBuffers[lang] = { mix, s1, s2 };
-    timeDur.textContent = fmtTime(Math.round(mix.duration));
-    return sampleBuffers[lang];
+    busyStatus = lang === 'bg' ? 'Loading Bulgarian audio...' : 'Loading English audio...';
+    updateUi();
+    try {
+      const mix = await fetchAudioBuffer(ctx, `${assetBase}/demo_${lang}_mix.wav?rev=4`);
+      sampleBuffers[lang] = sampleBuffers[lang] || { mix, s1: null, s2: null, source: null, avgMs: 0 };
+      sampleBuffers[lang].mix = mix;
+      timeDur.textContent = fmtTime(Math.round(mix.duration));
+      return sampleBuffers[lang];
+    } finally {
+      busyStatus = null;
+      updateUi();
+    }
+  }
+
+  /**
+   * Produces the two separated speaker tracks for `lang`:
+   * 1) Runs our 8.3 MB INT8 ONNX model locally in the browser when supported.
+   * 2) Automatically falls back to the pre-generated WAV tracks if ONNX / WASM fails.
+   */
+  async function ensureSeparatedStems(lang) {
+    if (sampleBuffers[lang]?.s1 && sampleBuffers[lang]?.s2) return sampleBuffers[lang];
+    if (stemJobs[lang]) return stemJobs[lang];
+
+    const ctx = ensureAudioCtx();
+    stemJobs[lang] = (async () => {
+      const entry = await loadMixBuffer(lang);
+      if (entry.s1 && entry.s2) return entry;
+      if (isOnnxSupported()) {
+        try {
+          const mono = entry.mix.getChannelData(0);
+          const mix16k = downsampleTo16k(mono, entry.mix.sampleRate);
+          const res = await onnxEngine.separateClip(mix16k, (msg) => {
+            if (mode === lang) {
+              busyStatus = msg;
+              updateUi();
+            }
+          });
+          entry.s1 = float32ToAudioBuffer(ctx, res.stems[0]);
+          entry.s2 = float32ToAudioBuffer(ctx, res.stems[1]);
+          entry.source = 'onnx';
+          entry.avgMs = Math.round(res.avgWindowMs);
+          return entry;
+        } catch {
+          // Graceful fallback to hardcoded separated WAV files below
+        }
+      }
+
+      if (mode === lang) {
+        busyStatus = 'Loading fallback tracks...';
+        updateUi();
+      }
+      const [s1, s2] = await Promise.all([
+        fetchAudioBuffer(ctx, `${assetBase}/demo_${lang}_speaker1.wav?rev=4`),
+        fetchAudioBuffer(ctx, `${assetBase}/demo_${lang}_speaker2.wav?rev=4`),
+      ]);
+      entry.s1 = s1;
+      entry.s2 = s2;
+      entry.source = 'fallback';
+      return entry;
+    })().finally(() => {
+      delete stemJobs[lang];
+      if (mode === lang) {
+        busyStatus = null;
+        updateUi();
+      }
+    });
+
+    return stemJobs[lang];
   }
 
   function applySampleGains() {
     if (!sampleNodes || !audioCtx) return;
     const now = audioCtx.currentTime;
     const tau = 0.025;
-    if (!isolate) {
+    const hasStems = Boolean(sampleNodes.g1 && sampleNodes.g2);
+    if (!isolate || !hasStems) {
       sampleNodes.gMix.gain.setTargetAtTime(1.0, now, tau);
-      sampleNodes.g1.gain.setTargetAtTime(0.0, now, tau);
-      sampleNodes.g2.gain.setTargetAtTime(0.0, now, tau);
+      if (sampleNodes.g1) sampleNodes.g1.gain.setTargetAtTime(0.0, now, tau);
+      if (sampleNodes.g2) sampleNodes.g2.gain.setTargetAtTime(0.0, now, tau);
       return;
     }
     const isoW = isolationBlend;
@@ -341,11 +413,12 @@ export function mountHearUsDemo(root, assetBase) {
   function stopSamplePlayback() {
     if (sampleNodes) {
       const activeBufs = sampleBuffers[sampleNodes.lang];
-      if (audioCtx && activeBufs) {
+      if (audioCtx && activeBufs?.mix) {
         const elapsed = audioCtx.currentTime - sampleStartCtxTime;
         sampleOffsetSec = (sampleOffsetSec + elapsed) % activeBufs.mix.duration;
       }
       for (const src of [sampleNodes.srcMix, sampleNodes.src1, sampleNodes.src2]) {
+        if (!src) continue;
         try {
           src.stop();
         } catch {
@@ -356,8 +429,7 @@ export function mountHearUsDemo(root, assetBase) {
     }
   }
 
-  async function startSamplePlayback(lang) {
-    const bufs = await loadSampleBuffers(lang);
+  function mountSampleGraph(lang, bufs) {
     const ctx = ensureAudioCtx();
     stopSamplePlayback();
 
@@ -375,29 +447,46 @@ export function mountHearUsDemo(root, assetBase) {
     };
 
     const tMix = makeTrack(bufs.mix);
-    const t1 = makeTrack(bufs.s1);
-    const t2 = makeTrack(bufs.s2);
+    const t1 = bufs.s1 ? makeTrack(bufs.s1) : null;
+    const t2 = bufs.s2 ? makeTrack(bufs.s2) : null;
 
     const startAt = ctx.currentTime + 0.02;
     const offset = sampleOffsetSec % bufs.mix.duration;
     tMix.src.start(startAt, offset);
-    t1.src.start(startAt, offset);
-    t2.src.start(startAt, offset);
+    if (t1) t1.src.start(startAt, offset);
+    if (t2) t2.src.start(startAt, offset);
     sampleStartCtxTime = startAt;
 
     sampleNodes = {
       lang,
       srcMix: tMix.src,
-      src1: t1.src,
-      src2: t2.src,
+      src1: t1?.src || null,
+      src2: t2?.src || null,
       gMix: tMix.gain,
-      g1: t1.gain,
-      g2: t2.gain,
+      g1: t1?.gain || null,
+      g2: t2?.gain || null,
       aMix: tMix.analyser,
-      a1: t1.analyser,
-      a2: t2.analyser,
+      a1: t1?.analyser || null,
+      a2: t2?.analyser || null,
     };
     applySampleGains();
+  }
+
+  async function startSamplePlayback(lang) {
+    const bufs = await loadMixBuffer(lang);
+    mountSampleGraph(lang, bufs);
+
+    // Kick off in-browser ONNX separation right away so stems are ready as soon
+    // as Isolate is toggled (or hot-swap them seamlessly if Isolate is already on).
+    void ensureSeparatedStems(lang)
+      .then((ready) => {
+        if (playing && mode === lang && sampleNodes && (!sampleNodes.g1 || !sampleNodes.g2)) {
+          mountSampleGraph(lang, ready);
+        }
+      })
+      .catch(() => {
+        // Fallback already attempted inside ensureSeparatedStems
+      });
   }
 
   // --- Live Microphone ONNX Mode ---
@@ -419,11 +508,13 @@ export function mountHearUsDemo(root, assetBase) {
   async function startMic() {
     const ctx = ensureAudioCtx();
     if (!navigator.mediaDevices?.getUserMedia) {
-      statusPill.textContent = 'Microphone API unavailable';
+      busyStatus = null;
+      statusPill.textContent = 'Mic unavailable';
       return false;
     }
     try {
-      statusPill.textContent = 'Requesting microphone…';
+      busyStatus = 'Requesting mic...';
+      updateUi();
       micStream = await navigator.mediaDevices.getUserMedia({
         audio: {
           echoCancellation: false,
@@ -432,9 +523,12 @@ export function mountHearUsDemo(root, assetBase) {
         },
       });
       await onnxEngine.ensureLoaded((msg) => {
-        statusPill.textContent = msg;
+        busyStatus = msg;
+        updateUi();
       });
+      busyStatus = null;
     } catch (err) {
+      busyStatus = null;
       statusPill.textContent = err?.message || 'Mic unavailable';
       stopMic();
       return false;
@@ -486,7 +580,7 @@ export function mountHearUsDemo(root, assetBase) {
             micBusy = false;
             if (!micRunning) return;
             micLastLatency = latencyMs;
-            routeMono.textContent = `${Math.round(latencyMs)} ms · WASM INT8`;
+            routeMono.textContent = `${Math.round(latencyMs)} ms · ONNX`;
 
             const start = WIN_SAMPLES - HOP_SAMPLES;
             const outHop = new Float32Array(HOP_SAMPLES);
@@ -557,7 +651,9 @@ export function mountHearUsDemo(root, assetBase) {
         ? 'Plug in headphones & tap play'
         : 'Tap play, then toggle Isolate';
 
-    if (playing) {
+    if (busyStatus) {
+      statusPill.textContent = busyStatus;
+    } else if (playing) {
       statusPill.textContent = isolate
         ? both
           ? 'Isolated · Both'
@@ -591,16 +687,22 @@ export function mountHearUsDemo(root, assetBase) {
     micNotice.hidden = mode !== 'mic';
     routeText.textContent =
       mode === 'mic'
-        ? 'Mic → Headphones (WASM)'
+        ? 'Mic → Headphones (ONNX)'
         : mode === 'bg'
           ? 'Bulgarian · 2 voices + café'
           : 'English · 2 voices + café';
-    if (mode === 'en') {
-      routeMono.textContent = '+14.0 dB SI-SDRi';
-    } else if (mode === 'bg') {
-      routeMono.textContent = '+12.4 dB SI-SDRi';
-    } else if (!micLastLatency) {
-      routeMono.textContent = '8.3 MB INT8';
+
+    if (mode === 'mic') {
+      routeMono.textContent = micLastLatency ? `${Math.round(micLastLatency)} ms · ONNX` : '8.3 MB ONNX';
+    } else {
+      const buf = sampleBuffers[mode];
+      if (buf?.source === 'onnx') {
+        routeMono.textContent = `ONNX · ${buf.avgMs} ms/win`;
+      } else if (buf?.source === 'fallback') {
+        routeMono.textContent = 'Fallback tracks';
+      } else {
+        routeMono.textContent = isOnnxSupported() ? 'In-browser ONNX' : 'Fallback tracks';
+      }
     }
 
     allCard.setAttribute('aria-pressed', String(isolate && both));
@@ -635,15 +737,16 @@ export function mountHearUsDemo(root, assetBase) {
     let l2 = 0;
 
     const activeBufs = sampleNodes ? sampleBuffers[sampleNodes.lang] : null;
-    if (playing && mode !== 'mic' && sampleNodes && audioCtx && activeBufs) {
+    if (playing && mode !== 'mic' && sampleNodes && audioCtx && activeBufs?.mix) {
       const rMix = rmsFromAnalyser(sampleNodes.aMix, analyserBuf);
       const r1 = rmsFromAnalyser(sampleNodes.a1, analyserBuf);
       const r2 = rmsFromAnalyser(sampleNodes.a2, analyserBuf);
-      l1 = Math.min(1, r1 * 5.2);
-      l2 = Math.min(1, r2 * 5.2);
-      mainLvl = isolate
-        ? Math.min(1, (speakerEnabled[0] ? l1 : 0) * 0.7 + (speakerEnabled[1] ? l2 : 0) * 0.7)
-        : Math.min(1, rMix * 5.2);
+      l1 = sampleNodes.a1 ? Math.min(1, r1 * 5.2) : Math.min(1, rMix * 3.5);
+      l2 = sampleNodes.a2 ? Math.min(1, r2 * 5.2) : Math.min(1, rMix * 3.5);
+      mainLvl =
+        isolate && sampleNodes.a1 && sampleNodes.a2
+          ? Math.min(1, (speakerEnabled[0] ? l1 : 0) * 0.7 + (speakerEnabled[1] ? l2 : 0) * 0.7)
+          : Math.min(1, rMix * 5.2);
 
       const dur = activeBufs.mix.duration;
       const cur = (sampleOffsetSec + (audioCtx.currentTime - sampleStartCtxTime)) % dur;
@@ -684,6 +787,17 @@ export function mountHearUsDemo(root, assetBase) {
     if (!rafId) rafId = requestAnimationFrame(animateMeters);
   }
 
+  async function ensureStemsIfNeeded() {
+    if (mode === 'mic' || !isolate) return;
+    const lang = mode;
+    const ready = await ensureSeparatedStems(lang);
+    if (playing && mode === lang && sampleNodes && (!sampleNodes.g1 || !sampleNodes.g2)) {
+      mountSampleGraph(lang, ready);
+    }
+    applySampleGains();
+    updateUi();
+  }
+
   // --- Event Listeners ---
   playBtn.addEventListener('click', async () => {
     if (playing) {
@@ -714,6 +828,7 @@ export function mountHearUsDemo(root, assetBase) {
     isolate = switchInput.checked;
     applySampleGains();
     updateUi();
+    void ensureStemsIfNeeded();
   });
 
   slider.addEventListener('input', () => {
@@ -727,6 +842,7 @@ export function mountHearUsDemo(root, assetBase) {
     speakerEnabled = [true, true];
     applySampleGains();
     updateUi();
+    void ensureStemsIfNeeded();
   });
 
   function handleSpeakerToggle(idx) {
@@ -738,6 +854,7 @@ export function mountHearUsDemo(root, assetBase) {
     }
     applySampleGains();
     updateUi();
+    void ensureStemsIfNeeded();
   }
 
   spk1.card.addEventListener('click', () => handleSpeakerToggle(0));

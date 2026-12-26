@@ -1,6 +1,6 @@
 /**
  * In-browser VoiceLock-PIT-Pro v2 INT8 ONNX engine (`voicelock_pit_int8.onnx`, 8.28 MB)
- * for Live Microphone voice separation with headphones directly in the browser.
+ * for separating both pre-recorded demo clips and Live Microphone audio locally in the browser.
  */
 
 const ORT_CDN = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.21.0/dist/ort.min.js';
@@ -134,6 +134,38 @@ function istftReflect(spec, outLen) {
   return out;
 }
 
+/**
+ * Low-band energy ratio (~90-220 Hz vs ~220-750 Hz) to reliably put the deeper
+ * (male) speaker in Track 1 and the higher (female) speaker in Track 2 on window 0.
+ */
+function lowBandRatio(spec) {
+  const plane = N_BINS * N_FRAMES;
+  let lowE = 0;
+  let midE = 0;
+  // Bin spacing = 16000 / 512 = 31.25 Hz
+  // Bins 3..7 => 94..219 Hz (male f0), Bins 8..24 => 250..750 Hz
+  for (let f = 3; f <= 24; f++) {
+    let e = 0;
+    const row = f * N_FRAMES;
+    for (let t = 0; t < N_FRAMES; t++) {
+      const r = spec[row + t];
+      const im = spec[plane + row + t];
+      e += r * r + im * im;
+    }
+    if (f <= 7) lowE += e;
+    else midE += e;
+  }
+  return lowE / (lowE + midE + 1e-12);
+}
+
+export function isOnnxSupported() {
+  return (
+    typeof WebAssembly === 'object' &&
+    typeof WebAssembly.instantiate === 'function' &&
+    typeof Float32Array === 'function'
+  );
+}
+
 let ortPromise = null;
 function loadOrt() {
   if (window.ort) return Promise.resolve(window.ort);
@@ -162,16 +194,24 @@ export class BrowserHearUsEngine {
   }
 
   async ensureLoaded(onProgress) {
+    if (!isOnnxSupported()) {
+      throw new Error('WebAssembly is not supported on this device');
+    }
     if (this.session) return this.session;
     if (this.loading) return this.loading;
     this.loading = (async () => {
-      onProgress?.('Loading ONNX runtime…');
-      const ort = await loadOrt();
-      onProgress?.('Loading 8.3 MB INT8 model…');
-      this.session = await ort.InferenceSession.create(`${this.assetBase}/voicelock_pit_int8.onnx`, {
-        executionProviders: ['wasm'],
-      });
-      return this.session;
+      try {
+        onProgress?.('Loading ONNX runtime...');
+        const ort = await loadOrt();
+        onProgress?.('Loading 8.3 MB model...');
+        this.session = await ort.InferenceSession.create(`${this.assetBase}/voicelock_pit_int8.onnx`, {
+          executionProviders: ['wasm'],
+        });
+        return this.session;
+      } catch (err) {
+        this.loading = null;
+        throw err;
+      }
     })();
     return this.loading;
   }
@@ -183,9 +223,124 @@ export class BrowserHearUsEngine {
     const t0 = performance.now();
     const out = await session.run({ mix_spec: input });
     const ms = performance.now() - t0;
-    const stem0 = istftReflect(out.stem0_spec.data, WIN_SAMPLES);
-    const stem1 = istftReflect(out.stem1_spec.data, WIN_SAMPLES);
-    return { stems: [stem0, stem1], latencyMs: ms };
+    const s0Data = out.stem0_spec.data;
+    const s1Data = out.stem1_spec.data;
+    const stem0 = istftReflect(s0Data, WIN_SAMPLES);
+    const stem1 = istftReflect(s1Data, WIN_SAMPLES);
+    return { stems: [stem0, stem1], specs: [s0Data, s1Data], latencyMs: ms };
+  }
+
+  /**
+   * Separate an entire 16 kHz mono clip in overlapping 1.60 s windows with
+   * smooth raised-cosine crossfading and overlap-correlation speaker tracking.
+   */
+  async separateClip(mix16k, onProgress) {
+    await this.ensureLoaded(onProgress);
+    const totalLen = mix16k.length;
+    const overlap = 6400; // 0.40 s crossfade overlap
+    const step = WIN_SAMPLES - overlap; // 1.20 s step (~8 windows for 10 s clip)
+
+    const starts = [];
+    for (let st = 0; st + WIN_SAMPLES <= totalLen; st += step) {
+      starts.push(st);
+    }
+    if (starts.length === 0) {
+      starts.push(0);
+    } else if (starts[starts.length - 1] + WIN_SAMPLES < totalLen) {
+      starts.push(Math.max(0, totalLen - WIN_SAMPLES));
+    }
+
+    const out1 = new Float32Array(totalLen);
+    const out2 = new Float32Array(totalLen);
+    const wSum = new Float32Array(totalLen);
+    const winCopy = new Float32Array(WIN_SAMPLES);
+    let totalMs = 0;
+
+    for (let wIdx = 0; wIdx < starts.length; wIdx++) {
+      const st = starts[wIdx];
+      onProgress?.(`Running ONNX (${wIdx + 1}/${starts.length})...`);
+      // Yield a tick so browser UI and live audio stay responsive
+      await new Promise((r) => setTimeout(r, 0));
+
+      winCopy.fill(0);
+      const copyLen = Math.min(WIN_SAMPLES, totalLen - st);
+      winCopy.set(mix16k.subarray(st, st + copyLen), 0);
+
+      const { stems, specs, latencyMs } = await this.separateWindow(winCopy);
+      totalMs += latencyMs;
+
+      let a = stems[0];
+      let b = stems[1];
+
+      if (wIdx === 0) {
+        // Put deeper voice (male) in Track 1 and higher voice (female) in Track 2
+        if (lowBandRatio(specs[1]) > lowBandRatio(specs[0])) {
+          a = stems[1];
+          b = stems[0];
+        }
+      } else {
+        // Align speaker identity across the overlap region with previously written audio
+        let corrDirect = 0;
+        let corrSwap = 0;
+        const prevEnd = starts[wIdx - 1] + WIN_SAMPLES;
+        const ovLen = Math.max(0, Math.min(prevEnd - st, copyLen));
+        for (let i = 0; i < ovLen; i++) {
+          const w = wSum[st + i];
+          if (w <= 1e-6) continue;
+          const p1 = out1[st + i] / w;
+          const p2 = out2[st + i] / w;
+          corrDirect += p1 * a[i] + p2 * b[i];
+          corrSwap += p1 * b[i] + p2 * a[i];
+        }
+        if (corrSwap > corrDirect) {
+          const tmp = a;
+          a = b;
+          b = tmp;
+        }
+      }
+
+      // Smooth raised-cosine edges over overlap regions, flat 1.0 in interior
+      const fadeInLen = wIdx === 0 ? 0 : Math.min(overlap, Math.max(0, starts[wIdx - 1] + WIN_SAMPLES - st));
+      const fadeOutLen =
+        wIdx === starts.length - 1 ? 0 : Math.min(overlap, Math.max(0, st + WIN_SAMPLES - starts[wIdx + 1]));
+
+      for (let i = 0; i < copyLen; i++) {
+        let w = 1.0;
+        if (fadeInLen > 0 && i < fadeInLen) {
+          w *= 0.5 - 0.5 * Math.cos((Math.PI * i) / fadeInLen);
+        }
+        if (fadeOutLen > 0 && i >= copyLen - fadeOutLen) {
+          const j = copyLen - 1 - i;
+          w *= 0.5 - 0.5 * Math.cos((Math.PI * j) / fadeOutLen);
+        }
+        out1[st + i] += a[i] * w;
+        out2[st + i] += b[i] * w;
+        wSum[st + i] += w;
+      }
+    }
+
+    // Normalize overlap-add weights and match gentle listening gain without clipping
+    let peak = 1e-6;
+    for (let i = 0; i < totalLen; i++) {
+      const denom = wSum[i] > 1e-6 ? wSum[i] : 1;
+      out1[i] /= denom;
+      out2[i] /= denom;
+      const p1 = Math.abs(out1[i]);
+      const p2 = Math.abs(out2[i]);
+      if (p1 > peak) peak = p1;
+      if (p2 > peak) peak = p2;
+    }
+    const scale = Math.min(1.25, 0.92 / peak);
+    for (let i = 0; i < totalLen; i++) {
+      out1[i] = Math.max(-0.98, Math.min(0.98, out1[i] * scale));
+      out2[i] = Math.max(-0.98, Math.min(0.98, out2[i] * scale));
+    }
+
+    return {
+      stems: [out1, out2],
+      avgWindowMs: totalMs / starts.length,
+      totalMs,
+    };
   }
 }
 
