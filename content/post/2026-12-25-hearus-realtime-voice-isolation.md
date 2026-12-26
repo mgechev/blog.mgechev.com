@@ -21,7 +21,7 @@ url: /2026/12/25/hearus-realtime-voice-isolation
 ---
 
 <div style="padding: 15px; margin-bottom: 20px; border-radius: 5px; background-color:rgb(241 255 240); border: 1px solid #e9e9e9;">
-⭐ You can find the model and the application on <a href="https://github.com/mgechev/hear-us">GitHub</a>.
+You can find the model and the application on <a href="https://github.com/mgechev/hear-us">GitHub</a>.
 </div>
 
 This project is inspired by a very close family member of mine who has hearing problems. In a quiet living room, one-on-one conversations just need sound amplification, which hearing aids handle well. As soon as we sit down in a restaurant or at a family dinner with overlapping voices and background noise, everything blurs together. Standard hearing aids amplify the whole room, so clinking plates and the table behind you end up just as loud as the person sitting across from you.
