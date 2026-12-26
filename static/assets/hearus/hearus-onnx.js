@@ -25,7 +25,7 @@ export class BrowserHearUsEngine {
     this.nextJobId = 1;
     this.pending = new Map();
     this.modelUrl = new URL(`${assetBase}/voicelock_pit_int8.onnx`, window.location.href).href;
-    this.workerUrl = new URL(`${assetBase}/hearus-onnx-worker.js?rev=1`, window.location.href).href;
+    this.workerUrl = new URL(`${assetBase}/hearus-onnx-worker.js?rev=2`, window.location.href).href;
   }
 
   _ensureWorker() {
@@ -87,20 +87,21 @@ export class BrowserHearUsEngine {
 
   async ensureLoaded(onProgress) {
     if (this.ready && this.worker) return;
-    await this._call({ cmd: 'init' }, [], onProgress, 30000);
+    await this._call({ cmd: 'init' }, [], onProgress, 12000);
     this.ready = true;
   }
 
   async separateWindow(win16k) {
     const copy = new Float32Array(win16k);
-    const res = await this._call({ cmd: 'window', win16k: copy }, [copy.buffer], null, 15000);
+    const res = await this._call({ cmd: 'window', win16k: copy }, [copy.buffer], null, 12000);
     this.ready = true;
     return { stems: [res.stem0, res.stem1], latencyMs: res.latencyMs };
   }
 
   async separateClip(mix16k, onProgress) {
+    await this.ensureLoaded(onProgress);
     const copy = new Float32Array(mix16k);
-    const res = await this._call({ cmd: 'clip', mix16k: copy }, [copy.buffer], onProgress, 45000);
+    const res = await this._call({ cmd: 'clip', mix16k: copy }, [copy.buffer], onProgress, 30000);
     this.ready = true;
     return {
       stems: [res.stem0, res.stem1],

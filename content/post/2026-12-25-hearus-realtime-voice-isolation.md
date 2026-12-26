@@ -36,7 +36,7 @@ Below is a mock of the app's interface adapted for this post. Press Play to list
 
 The compressed 8.3 MB ONNX model runs directly in your browser and processes the audio locally on your device to produce the separated speaker tracks - both for the English and Bulgarian examples and when you switch to Live Mic with headphones plugged in. If your device does not support running the ONNX model in the browser, the demo automatically falls back to pre-separated audio files so you can still toggle each voice. No audio ever leaves your device.
 
-<link rel="stylesheet" href="/assets/hearus/hearus-demo.css?rev=3" />
+<link rel="stylesheet" href="/assets/hearus/hearus-demo.css?rev=4" />
 <div id="hearus-live-demo" role="region" aria-label="Interactive landscape voice isolation demo in English, Bulgarian, and Live Microphone mode"></div>
 
 ## Why language matters
@@ -166,7 +166,7 @@ Using the app in real rooms also made the next steps clear:
 If you're interested in on-device audio ML or hearing accessibility, feel free to check out the code on [GitHub](https://github.com/mgechev/hear-us).
 
 <script type="module">
-import { mountHearUsDemo } from '/assets/hearus/hearus-demo.js?rev=9';
+import { mountHearUsDemo } from '/assets/hearus/hearus-demo.js?rev=10';
 import { mountDistillationDiagram } from '/assets/hearus/distillation-diagram.js?rev=3';
 
 const demoEl = document.getElementById('hearus-live-demo');

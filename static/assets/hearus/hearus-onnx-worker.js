@@ -4,8 +4,8 @@
  * so scrolling, tapping, and audio playback remain 60fps responsive on mobile Safari and desktop.
  */
 
-const ORT_CDN = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.21.0/dist/ort.min.js';
-const ORT_WASM_DIR = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.21.0/dist/';
+const ORT_CDN = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.18.0/dist/ort.wasm.min.js';
+const ORT_WASM_DIR = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.18.0/dist/';
 
 const WIN_SAMPLES = 25600; // 1.60 s @ 16 kHz
 const N_FFT = 512;
@@ -161,11 +161,16 @@ async function ensureSession(modelUrl, jobId) {
     if (!self.ort) throw new Error('onnxruntime-web failed to load in worker');
     self.ort.env.wasm.wasmPaths = ORT_WASM_DIR;
     self.ort.env.wasm.numThreads = 1;
+    self.ort.env.wasm.simd = true;
     self.ort.env.wasm.proxy = false;
     ortLoaded = true;
   }
   self.postMessage({ type: 'progress', jobId, message: 'Loading 8.3 MB model...' });
-  session = await self.ort.InferenceSession.create(modelUrl, {
+  const res = await fetch(modelUrl);
+  if (!res.ok) throw new Error(`Model fetch failed (${res.status})`);
+  const modelBytes = new Uint8Array(await res.arrayBuffer());
+  self.postMessage({ type: 'progress', jobId, message: 'Initializing model...' });
+  session = await self.ort.InferenceSession.create(modelBytes, {
     executionProviders: ['wasm'],
   });
   return session;
