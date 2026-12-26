@@ -125,7 +125,7 @@ export function mountHearUsDemo(root, assetBase) {
   let isolate = false;
   let isolationBlend = 1.0; // 0.5..1.0
   let speakerEnabled = [true, true]; // [Speaker 1, Speaker 2]
-  let busyStatus = 'Loading model...'; // Controls remain disabled while non-null
+  let busyStatus = null; // Non-null while loading/separating
   let onnxUnavailable = !isOnnxSupported();
 
   // Prepared PCM tracks per language (decoded in pure JS, ready before user taps Play)
@@ -156,7 +156,7 @@ export function mountHearUsDemo(root, assetBase) {
 
   // --- Build Landscape Studio Dark UI ---
   root.className = 'hu-shell';
-  root.dataset.loading = 'true';
+  root.dataset.loading = 'false';
 
   // Topbar
   const topbar = el('div', 'hu-topbar');
@@ -354,9 +354,9 @@ export function mountHearUsDemo(root, assetBase) {
   grid.append(leftPane, rightPane);
   root.append(topbar, grid);
 
-  // --- Model & Track Preparation (runs before controls are enabled) ---
-  function isCurrentModeReady() {
-    if (mode === 'mic') return !busyStatus && !onnxUnavailable;
+  // --- Model & Track Preparation (lazily triggered on Play) ---
+  function isAudioReady() {
+    if (mode === 'mic') return !busyStatus && !onnxUnavailable && micRunning;
     return !busyStatus && Boolean(sampleData[mode]?.s1Pcm && sampleData[mode]?.s2Pcm);
   }
 
@@ -682,22 +682,25 @@ export function mountHearUsDemo(root, assetBase) {
   // --- UI Sync ---
   function updateUi() {
     const loading = Boolean(busyStatus);
-    const ready = isCurrentModeReady();
+    const audioReady = isAudioReady();
+    const micBlocked = mode === 'mic' && onnxUnavailable;
 
     root.dataset.loading = String(loading);
 
-    // Disable all controls while model/tracks are not ready
-    const lockControls = loading || !ready;
-    playBtn.disabled = lockControls;
-    switchInput.disabled = lockControls;
-    slider.disabled = lockControls || !isolate;
-    sliderGroup.dataset.disabled = String(lockControls || !isolate);
-    allCard.disabled = lockControls;
-    spk1.card.disabled = lockControls;
-    spk2.card.disabled = lockControls;
+    // Play & tabs stay enabled before load (to lazily trigger model loading),
+    // while isolation/speaker controls stay disabled until the model & tracks are ready.
+    playBtn.disabled = loading || micBlocked;
     btnModeEn.disabled = loading;
     btnModeBg.disabled = loading;
     btnModeMic.disabled = loading;
+
+    const lockIsoControls = loading || !audioReady;
+    switchInput.disabled = lockIsoControls;
+    slider.disabled = lockIsoControls || !isolate;
+    sliderGroup.dataset.disabled = String(lockIsoControls || !isolate);
+    allCard.disabled = lockIsoControls;
+    spk1.card.disabled = lockIsoControls;
+    spk2.card.disabled = lockIsoControls;
 
     playBtn.dataset.playing = String(playing);
     playBtn.innerHTML = playIconSvg(playing);
@@ -707,7 +710,7 @@ export function mountHearUsDemo(root, assetBase) {
 
     if (loading) {
       heroStateText.textContent = 'Loading...';
-    } else if (mode === 'mic' && onnxUnavailable) {
+    } else if (micBlocked) {
       heroStateText.textContent = 'Unavailable';
     } else {
       heroStateText.textContent = playing ? (mode === 'mic' ? 'Live Listening' : 'Playing') : 'Paused';
@@ -725,14 +728,16 @@ export function mountHearUsDemo(root, assetBase) {
 
     if (loading) {
       heroSummary.textContent = busyStatus;
-    } else if (mode === 'mic' && onnxUnavailable) {
+    } else if (micBlocked) {
       heroSummary.textContent = 'ONNX unavailable on this browser';
+    } else if (playing) {
+      heroSummary.textContent = focusCopy;
+    } else if (mode === 'mic') {
+      heroSummary.textContent = 'Plug in headphones & tap play';
     } else {
-      heroSummary.textContent = playing
-        ? focusCopy
-        : mode === 'mic'
-          ? 'Plug in headphones & tap play'
-          : 'Tap play, then toggle Isolate';
+      heroSummary.textContent = audioReady
+        ? 'Tap play, then toggle Isolate'
+        : 'Tap play to load model & start';
     }
 
     if (busyStatus) {
@@ -796,9 +801,9 @@ export function mountHearUsDemo(root, assetBase) {
       }
     }
 
-    allCard.setAttribute('aria-pressed', String(!lockControls && isolate && both));
-    spk1.card.setAttribute('aria-pressed', String(!lockControls && isolate && speakerEnabled[0]));
-    spk2.card.setAttribute('aria-pressed', String(!lockControls && isolate && speakerEnabled[1]));
+    allCard.setAttribute('aria-pressed', String(!lockIsoControls && isolate && both));
+    spk1.card.setAttribute('aria-pressed', String(!lockIsoControls && isolate && speakerEnabled[0]));
+    spk2.card.setAttribute('aria-pressed', String(!lockIsoControls && isolate && speakerEnabled[1]));
 
     const p1 = mode === 'mic' ? '' : 'Male · ';
     const p2 = mode === 'mic' ? '' : 'Female · ';
@@ -879,7 +884,7 @@ export function mountHearUsDemo(root, assetBase) {
 
   // --- Event Listeners ---
   playBtn.addEventListener('click', async () => {
-    if (!isCurrentModeReady()) return;
+    if (busyStatus) return;
     if (playing) {
       playing = false;
       stopSamplePlayback();
@@ -887,11 +892,25 @@ export function mountHearUsDemo(root, assetBase) {
       updateUi();
       return;
     }
+    // Unlock AudioContext synchronously inside the user tap so playback starts
+    // automatically on iOS Safari once lazy model loading finishes.
+    ensureAudioCtx();
+
     if (mode !== 'mic') {
-      const ok = startSamplePlayback(mode);
-      playing = ok;
-      updateUi();
-      if (ok) startRaf();
+      const lang = mode;
+      try {
+        if (!sampleData[lang]?.s1Pcm) {
+          await prepareSampleLanguage(lang);
+        }
+        if (mode !== lang) return;
+        const ok = startSamplePlayback(lang);
+        playing = ok;
+        updateUi();
+        if (ok) startRaf();
+      } catch {
+        playing = false;
+        updateUi();
+      }
     } else {
       const ok = await startMic();
       playing = ok;
@@ -901,21 +920,21 @@ export function mountHearUsDemo(root, assetBase) {
   });
 
   switchInput.addEventListener('change', () => {
-    if (!isCurrentModeReady()) return;
+    if (!isAudioReady()) return;
     isolate = switchInput.checked;
     applySampleGains();
     updateUi();
   });
 
   slider.addEventListener('input', () => {
-    if (!isCurrentModeReady()) return;
+    if (!isAudioReady()) return;
     isolationBlend = Number(slider.value) / 100;
     syncSliderCss();
     applySampleGains();
   });
 
   allCard.addEventListener('click', () => {
-    if (!isCurrentModeReady()) return;
+    if (!isAudioReady()) return;
     isolate = true;
     speakerEnabled = [true, true];
     applySampleGains();
@@ -923,7 +942,7 @@ export function mountHearUsDemo(root, assetBase) {
   });
 
   function handleSpeakerToggle(idx) {
-    if (!isCurrentModeReady()) return;
+    if (!isAudioReady()) return;
     if (!isolate) {
       isolate = true;
       speakerEnabled = idx === 0 ? [true, false] : [false, true];
@@ -939,6 +958,7 @@ export function mountHearUsDemo(root, assetBase) {
 
   async function switchSampleLang(nextLang) {
     if (mode === nextLang || busyStatus) return;
+    const wasPlaying = playing && mode !== 'mic';
     stopMic();
     stopSamplePlayback();
     playing = false;
@@ -947,7 +967,21 @@ export function mountHearUsDemo(root, assetBase) {
     timeCur.textContent = '0:00';
     mode = nextLang;
     updateUi();
-    await prepareSampleLanguage(nextLang);
+    if (wasPlaying) {
+      try {
+        if (!sampleData[nextLang]?.s1Pcm) {
+          await prepareSampleLanguage(nextLang);
+        }
+        if (mode !== nextLang) return;
+        const ok = startSamplePlayback(nextLang);
+        playing = ok;
+        updateUi();
+        if (ok) startRaf();
+      } catch {
+        playing = false;
+        updateUi();
+      }
+    }
   }
 
   btnModeEn.addEventListener('click', () => void switchSampleLang('en'));
@@ -962,6 +996,4 @@ export function mountHearUsDemo(root, assetBase) {
   });
 
   updateUi();
-  // Automatically load model & prepare default English tracks right away while controls stay disabled
-  void prepareSampleLanguage('en');
 }
