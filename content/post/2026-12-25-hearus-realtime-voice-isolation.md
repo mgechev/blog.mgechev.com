@@ -3,7 +3,7 @@ author: minko_gechev
 categories:
 - Machine Learning
 - Audio
-- iOS
+- Mobile
 - Accessibility
 date: 2026-12-25T00:00:00Z
 draft: true
@@ -15,25 +15,29 @@ tags:
 - ONNX
 - SwiftUI
 - Accessibility
-title: "HearUs: On-Device Voice Isolation"
+title: "On-Device Voice Isolation"
 og_image: /assets/hearus/hearus-icon.png
 url: /2026/12/25/hearus-realtime-voice-isolation
 ---
 
-This project is inspired by a very close family member of mine who has hearing problems. In a quiet living room, one-on-one conversations work fine. As soon as we sit down in a restaurant or at a family dinner with overlapping voices and background noise, everything blurs together. Standard hearing aids amplify the whole room, so clinking plates and the table behind you end up just as loud as the person sitting across from you.
+<div style="padding: 15px; margin-bottom: 20px; border-radius: 5px; background-color:rgb(241 255 240); border: 1px solid #e9e9e9;">
+⭐ You can find the model and the application on <a href="https://github.com/mgechev/hear-us">GitHub</a>.
+</div>
 
-I wanted to see if I could build an iPhone app - HearUs - so we can have clear conversations even in noisy rooms. The goal is to run a near-real-time voice isolation model directly on the phone. It separates overlapping voices, recognizes who is talking, lets you focus on one person or mix multiple speakers together, and cancels your own voice so you don't hear a delayed echo of yourself in your headphones.
+This project is inspired by a very close family member of mine who has hearing problems. In a quiet living room, one-on-one conversations just need sound amplification, which hearing aids handle well. As soon as we sit down in a restaurant or at a family dinner with overlapping voices and background noise, everything blurs together. Standard hearing aids amplify the whole room, so clinking plates and the table behind you end up just as loud as the person sitting across from you.
+
+I wanted to see if I could build a mobile app so we can have clear conversations even in noisy rooms. The goal is to run a near-real-time voice isolation model directly on the phone. It separates overlapping voices, recognizes who is talking, lets you focus on one person or mix multiple speakers together, and cancels your own voice so you don't hear a delayed echo of yourself in your headphones.
 
 I trained the model on datasets in English and Bulgarian. As it turns out, the language of the training data matters a lot more for voice isolation than I initially expected - we'll look at why right after the demo.
 
 ## Try it in your browser
 
-Below is a landscape version of the HearUs iPhone interface. Press Play to listen to a noisy room with two people talking at once in English or Bulgarian, then turn on Isolate Voices to strip out the background noise and toggle Speaker 1, Speaker 2, or both together.
+Below is a mock of the app's interface adapted for this post. Press Play to listen to a noisy room with two people talking at once in English or Bulgarian, then turn on Isolate Voices to strip out the background noise and toggle Speaker 1, Speaker 2, or both together.
 
-If you have headphones plugged in, you can also switch to Live Mic to run the compressed 8.3 MB model locally in your browser on your own microphone. No audio ever leaves your device.
+The compressed 8.3 MB ONNX model runs directly in your browser and processes the audio locally on your device to produce the separated speaker tracks - both for the English and Bulgarian examples and when you switch to Live Mic with headphones plugged in. If your device does not support running the ONNX model in the browser, the demo automatically falls back to pre-separated audio files so you can still toggle each voice. No audio ever leaves your device.
 
 <link rel="stylesheet" href="/assets/hearus/hearus-demo.css?rev=3" />
-<div id="hearus-live-demo" role="region" aria-label="Interactive HearUs landscape voice isolation demo in English, Bulgarian, and Live Microphone mode"></div>
+<div id="hearus-live-demo" role="region" aria-label="Interactive landscape voice isolation demo in English, Bulgarian, and Live Microphone mode"></div>
 
 ## Why language matters
 
@@ -49,7 +53,7 @@ When I first tested an English-only checkpoint on Bulgarian recordings, separati
 
 ## Existing models
 
-Before training my own model, I checked whether an existing open-source model could already run live on an iPhone and do a better job. If one already existed, there would be no reason to train a new one.
+Before training my own model, I checked whether an existing open-source model could already run live on mobile and do a better job. If one already existed, there would be no reason to train a new one.
 
 I tested the top open models from Hugging Face across two approaches: speech separation models (which split a mixed recording into separate tracks for each speaker) and target speaker extraction models (which take a short voice sample of one person and pull out only them).
 
@@ -72,10 +76,10 @@ To compare them, I looked at three things on Apple Silicon:
 
 <div class="hu-table-wrap">
 
-| Model | Size | Time per 0.3 s slice | Live on iPhone? | Quiet room (gain / clarity) | Noisy room (gain / clarity) | Echoey noisy room (gain / clarity) |
+| Model | Size | Time per 0.3 s slice | Live on mobile? | Quiet room (gain / clarity) | Noisy room (gain / clarity) | Echoey noisy room (gain / clarity) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
 | Raw audio (no model) | - | - | Baseline | 0 dB / 56% | 0 dB / 35% | 0 dB / 20% |
-| **HearUs (Ours)** | 22.9 MB | 91 ms | Yes | +7.9 dB / 83% | +3.3 dB / 52% | +1.3 dB / 27% |
+| **Our model** | 22.9 MB | 91 ms | Yes | +7.9 dB / 83% | +3.3 dB / 52% | +1.3 dB / 27% |
 | Conv-TasNet | 28.5 MB | 103 ms | Yes (copyleft license) | +8.9 dB / 85% | +5.4 dB / 59% | -4.2 dB / 17% |
 | WeSep BSRNN | 115 MB | 630 ms | No (2x too slow) | +14.0 dB / 89% | +2.0 dB / 44% | +0.3 dB / 21% |
 
@@ -85,9 +89,9 @@ To compare them, I looked at three things on Apple Silicon:
 
 <div class="hu-table-wrap">
 
-| Model | Size | Speed | Live on iPhone? | Quiet room (gain / clarity) | Noisy room (gain / clarity) | Echoey noisy room (gain / clarity) |
+| Model | Size | Speed | Live on mobile? | Quiet room (gain / clarity) | Noisy room (gain / clarity) | Echoey noisy room (gain / clarity) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **HearUs (Ours)** | 22.9 MB | 91 ms per 0.3 s | Yes | +13.4 dB / 86% | +10.1 dB / 59% | +3.4 dB / 33% |
+| **Our model** | 22.9 MB | 91 ms per 0.3 s | Yes | +13.4 dB / 86% | +10.1 dB / 59% | +3.4 dB / 33% |
 | Conv-TasNet | 28.5 MB | 103 ms per 0.3 s | Yes | +14.7 dB / 87% | +12.7 dB / 68% | +1.7 dB / 23% |
 | [REAL-TSE-BSRNN](https://huggingface.co/ferdinandl007/REAL-TSE-BSRNN-CoreML) | 57.2 MB | 668 ms per 8 s window | No (8 s delay) | +13.8 dB / 85% | +4.4 dB / 48% | +1.2 dB / 20% |
 | [WeSep BSRNN](https://huggingface.co/yaleh/wesep-bsrnn-ecapa-onnx) | 115 MB | 630 ms per 0.3 s | No (too slow) | +17.7 dB / 92% | +5.0 dB / 47% | +0.4 dB / 24% |
@@ -97,15 +101,15 @@ To compare them, I looked at three things on Apple Silicon:
 
 Three findings made it clear that I needed to train a custom model:
 
-- The strongest open models can't run live on an iPhone. Alibaba's [MossFormer2](https://huggingface.co/alibabasglab/MossFormer2_SS_16K) produces impressive offline separation (+20.6 dB in quiet rooms and +16.0 dB in noisy rooms), though it weighs 253 MB and takes over 5 seconds to process a 4-second clip. Both BSRNN models rely on recurrent neural network layers that process audio one step at a time, which don't run well on Apple's Neural Engine (the ML chip inside iPhones) and fall back to slow CPU execution.
-- The only fast open alternative breaks down in real echoey rooms. [Conv-TasNet](https://huggingface.co/JorisCos/ConvTasNet_Libri2Mix_sepnoisy_16k) is fast enough on CPU and actually beats our model when there is no room echo (+5.4 dB vs +3.3 dB live). Once you add realistic room echo, though, it drops to -4.2 dB and 17% clarity - worse than just listening to the raw microphone (20%). Its CC-BY-SA-4.0 share-alike license also makes App Store distribution complicated.
-- Training a compact model designed specifically for Apple's Neural Engine and echoey rooms solved both issues. It stays at 22.9 MB total, processes 0.3 seconds of audio in 91 milliseconds, uses a permissive Apache-2.0 license, and keeps the highest word clarity of any tested model in echoey rooms (33% offline and 27% live).
+- The strongest open models can't run live on mobile. Alibaba's [MossFormer2](https://huggingface.co/alibabasglab/MossFormer2_SS_16K) produces impressive offline separation (+20.6 dB in quiet rooms and +16.0 dB in noisy rooms), though it weighs 253 MB and takes over 5 seconds to process a 4-second clip. Both BSRNN models rely on recurrent neural network layers that process audio one step at a time, which don't run well on mobile neural accelerators (like Apple's Neural Engine) and fall back to slow CPU execution.
+- The only fast open alternative breaks down in real echoey rooms. [Conv-TasNet](https://huggingface.co/JorisCos/ConvTasNet_Libri2Mix_sepnoisy_16k) is fast enough on CPU and actually beats our model when there is no room echo (+5.4 dB vs +3.3 dB live). Once you add realistic room echo, though, it drops to -4.2 dB and 17% clarity - worse than just listening to the raw microphone (20%). Its CC-BY-SA-4.0 share-alike license also makes mobile app store distribution complicated.
+- Training a compact model designed specifically for mobile neural hardware and echoey rooms solved both issues. It stays at 22.9 MB total, processes 0.3 seconds of audio in 91 milliseconds, uses a permissive Apache-2.0 license, and keeps the highest word clarity of any tested model in echoey rooms (33% offline and 27% live).
 
 ## Building the model
 
 Instead of training a massive separator from scratch on a GPU cluster, I used knowledge distillation (often called teacher-student training). The idea is simple: you run a large, slow teacher model offline to generate clean separated audio from noisy mixes, then train a much smaller student model to reproduce those outputs fast enough for a phone. The entire training and distillation run cost about $47 on rented RTX 4090 GPUs.
 
-<div id="hearus-distill-diagram" role="region" aria-label="Teacher-student distillation and on-device CoreML architecture diagram"></div>
+<div id="hearus-distill-diagram" role="region" aria-label="Teacher-student distillation and on-device mobile architecture diagram"></div>
 
 ### Teacher model
 
@@ -121,8 +125,8 @@ This offline teacher is way too slow to run live on a phone, though it produces 
 
 To prepare the student for messy real-world rooms instead of studio-clean recordings, I mixed multi-speaker clips across both languages with heavy acoustic variation:
 
-- English speech from LibriSpeech and VCTK (covering diverse accents and microphones), with all evaluation speakers kept strictly out of training.
-- Bulgarian speech from Mozilla Common Voice and Google FLEURS, combined into overlapping two-speaker mixes with unseen Bulgarian speakers held out for testing.
+- English speech from LibriSpeech and VCTK (covering diverse accents and microphones). We keep all evaluation speakers strictly out of training so the test measures how well the model generalizes to voices it has never heard before, rather than memorizing specific speakers from the training set.
+- Bulgarian speech from Mozilla Common Voice and Google FLEURS, combined into overlapping two-speaker mixes with unseen Bulgarian speakers held out for testing for the same reason.
 - Everyday background noise (from the WHAM! dataset), speakers overlapping at different loudness levels, and simulated room echoes ranging from small bedrooms to echoey cafes.
 
 ### Student model
@@ -141,29 +145,29 @@ Because the separator outputs two clean voice tracks rather than locking onto a 
 
 - Every half-second or so, a small companion model (WeSpeaker CAM++, 8.4 MB) computes a voiceprint for each active track and matches it against voices you've saved on your phone. New voices only appear as session guests after two consistent detections, so a stray cough or background sound doesn't create fake speakers.
 - In the app, you can tap one person to hear only them, pick multiple people to mix their clean voices together, or leave All Voices on to hear everyone without background noise.
-- If you record 4 seconds of your own voice once, HearUs recognizes when you are speaking and mutes your own voice completely so you don't hear a distracting echo of yourself in your headphones.
+- If you record 4 seconds of your own voice once, the app recognizes when you are speaking and mutes your own voice completely so you don't hear a distracting echo of yourself in your headphones.
 
 ## The app
 
-To test the model in real conversations, I wrapped the Rust audio engine and CoreML model in a native SwiftUI iOS app (alongside a desktop build). Everything runs locally on the phone - no accounts, no cloud servers, and no audio leaves your device.
+To test the model in real conversations, I wrapped the Rust audio engine and CoreML model in a native SwiftUI mobile app (alongside a desktop build). Everything runs locally on the phone - no accounts, no cloud servers, and no audio leaves your device.
 
-The entire codebase - training and distillation scripts, model export pipeline, Rust audio engine, and SwiftUI iOS app - is open source at [github.com/mgechev/hear-us](https://github.com/mgechev/hear-us). It is still a work in progress and needs plenty of real-world polishing.
+The entire codebase - training and distillation scripts, model export pipeline, Rust audio engine, and mobile app - is open source on [my GitHub account](https://github.com/mgechev/hear-us). It is still a work in progress and needs plenty of real-world polishing.
 
 ## Wrapping up
 
-Building HearUs showed me how close a small distilled model trained for under $50 can get to 200 MB offline voice separators - small and fast enough to run live on an iPhone, in both English and Bulgarian, while keeping every voiceprint private on-device.
+Building this showed me how close a small distilled model trained for under $50 can get to 200 MB offline voice separators - small and fast enough to run live on mobile, in both English and Bulgarian, while keeping every voiceprint private on-device.
 
-Using it in real rooms also made the next steps clear:
+Using the app in real rooms also made the next steps clear:
 
 - Lower latency for lip-sync. Right now there is about half a second of delay between someone speaking and hearing them in your headphones, mostly because the model processes audio in overlapping chunks. That works fine for listening, though it is noticeable when watching someone's lips move across a table. Redesigning the model to process tiny slices immediately without waiting for future audio (aiming for under 30 milliseconds) is the biggest next step.
 - Harder real-world environments. Improving performance in loud restaurants, echoey kitchens, wind, and group conversations with three or more people talking at the same time.
-- Pushing voice isolation further. Training on larger multilingual datasets, improving room-echo simulation, and tying more closely into iPhone microphone beamforming and AirPods routing.
+- Pushing voice isolation further. Training on larger multilingual datasets, improving room-echo simulation, and tying more closely into mobile microphone beamforming and wireless earbud routing.
 
-If you're interested in on-device audio ML or hearing accessibility, feel free to check out the code at [mgechev/hear-us](https://github.com/mgechev/hear-us).
+If you're interested in on-device audio ML or hearing accessibility, feel free to check out the code on [GitHub](https://github.com/mgechev/hear-us).
 
 <script type="module">
-import { mountHearUsDemo } from '/assets/hearus/hearus-demo.js?rev=5';
-import { mountDistillationDiagram } from '/assets/hearus/distillation-diagram.js?rev=2';
+import { mountHearUsDemo } from '/assets/hearus/hearus-demo.js?rev=7';
+import { mountDistillationDiagram } from '/assets/hearus/distillation-diagram.js?rev=3';
 
 const demoEl = document.getElementById('hearus-live-demo');
 if (demoEl) mountHearUsDemo(demoEl, '/assets/hearus');
