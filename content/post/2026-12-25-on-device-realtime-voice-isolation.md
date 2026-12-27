@@ -109,7 +109,7 @@ Three findings made it clear that I needed to train a custom model:
 
 Instead of training a massive separator from scratch on a GPU cluster, I used knowledge distillation (often called teacher-student training). The idea is simple: you run a large, slow teacher model offline to generate clean separated audio from noisy mixes, then train a much smaller student model to reproduce those outputs fast enough for a phone. The entire training and distillation run cost about $47 on rented RTX 4090 GPUs.
 
-<div id="hearus-distill-diagram" role="region" aria-label="Teacher-student distillation and on-device mobile architecture diagram"></div>
+<img src="/assets/hearus/distillation.svg" alt="Teacher-student distillation diagram from a 200 MB offline teacher to a 14.5 MB mobile student" style="display: block; width: 100%; max-width: 680px; margin: 24px auto;" />
 
 ### Teacher model
 
@@ -131,9 +131,16 @@ To prepare the student for messy real-world rooms instead of studio-clean record
 
 ### Student model
 
-Incoming audio is sliced into short 1.6-second overlapping windows (updated roughly three times per second) and turned into a spectrogram - a visual map of which sound frequencies are active over time.
+Incoming audio is sliced into short 1.6-second overlapping windows (updated roughly three times per second) and converted into a spectrogram - a two-dimensional map showing how strong each sound frequency is at each moment in time.
 
-The student model has about 6 million parameters and splits the spectrogram into frequency bands that are processed in parallel. Because it avoids recurrent layers completely, it maps cleanly to Apple's Neural Engine and exports to a 14.5 MB CoreML model that processes a 0.3-second audio slice in 91 milliseconds.
+<img src="/assets/hearus/model-architecture.svg" alt="Layer-by-layer architecture diagram of the 8-block Band-Split Voice Isolation model" style="display: block; width: 100%; max-width: 720px; margin: 24px auto;" />
+
+From left to right, each window passes through four stages:
+
+- Band split (gray layer). Instead of treating all 257 frequency bins equally, this layer groups them into 41 frequency bands - narrow bands in the lower and middle range where human voices carry vowels and consonants, and wider bands higher up. That cuts down computation while keeping speech crisp.
+- Frequency attention (8 red layers). At each moment in time, this attention layer compares all 41 frequency bands against each other. Because one person's voice creates a distinct stack of harmonics across frequencies, comparing bands vertically helps the model figure out which frequencies belong to the same speaker.
+- Time attention and local convolution (8 green layers). Right after each frequency layer, a time layer scans horizontally across the 1.6-second window. Self-attention follows each speaker smoothly from word to word, while a small local convolution sharpens fast consonant attacks and transitions. Because both layers run in parallel across the window with no step-by-step recurrent loops, the entire 6-million-parameter model maps cleanly to Apple's Neural Engine, exports to 14.5 MB in CoreML, and processes a 0.3-second slice in 91 milliseconds.
+- Dual output head (blue layers). After repeating the frequency and time pair eight times, two parallel output layers merge the 41 bands back into two full spectrograms - one for Speaker 1 and one for Speaker 2 - and convert them back into clean audio waveforms.
 
 Since the network outputs two separate voice tracks without knowing which person belongs in slot 1 versus slot 2, we train it using Permutation-Invariant Training: on each training example, the loss tries both possible assignments of the two outputs to the two real speakers and optimizes the better match.
 
@@ -167,10 +174,7 @@ If you're interested in on-device audio ML or hearing accessibility, feel free t
 
 <script type="module">
 import { mountHearUsDemo } from '/assets/hearus/hearus-demo.js?rev=11';
-import { mountDistillationDiagram } from '/assets/hearus/distillation-diagram.js?rev=3';
 
 const demoEl = document.getElementById('hearus-live-demo');
 if (demoEl) mountHearUsDemo(demoEl, '/assets/hearus');
-const diagEl = document.getElementById('hearus-distill-diagram');
-if (diagEl) mountDistillationDiagram(diagEl);
 </script>
