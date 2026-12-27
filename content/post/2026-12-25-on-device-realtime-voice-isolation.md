@@ -24,7 +24,7 @@ url: /2026/12/25/on-device-realtime-voice-isolation
 You can find the model and the application on <a href="https://github.com/mgechev/hear-us">GitHub</a>.
 </div>
 
-This project is inspired by a very close family member of mine who has hearing problems. In a quiet living room, one-on-one conversations just need sound amplification, which hearing aids handle well. As soon as we sit down in a restaurant or at a family dinner with overlapping voices and background noise, everything blurs together. Standard hearing aids amplify the whole room, so clinking plates and the table behind you end up just as loud as the person sitting across from you.
+This project is inspired by a very close family member of mine who has hearing problems. In a quiet living room, one-on-one conversations just need sound amplification, which hearing aids handle well. As soon as we sit down in a restaurant or at a family dinner with overlapping voices and background noise, everything still gets tiring to follow. Modern hearing aids do a much better job at reducing background noise than older ones, though they still struggle when multiple people talk at once and can't let you recognize individual voices or choose exactly who you want to hear.
 
 I wanted to see if I could build a mobile app so we can have clear conversations even in noisy rooms. The goal is to run a near-real-time voice isolation model directly on the phone. It separates overlapping voices, recognizes who is talking, lets you focus on one person or mix multiple speakers together, and cancels your own voice so you don't hear a delayed echo of yourself in your headphones.
 
