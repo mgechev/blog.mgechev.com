@@ -107,7 +107,7 @@ Three findings made it clear that I needed to train a custom model:
 
 ## Building the model
 
-Instead of training a massive separator from scratch on a GPU cluster, I used knowledge distillation (often called teacher-student training). The idea is simple: you run a large, slow teacher model offline to generate clean separated audio from noisy mixes, then train a much smaller student model to reproduce those outputs fast enough for a phone. The entire training and distillation run cost about $47 on rented RTX 4090 GPUs.
+Instead of training a massive separator from scratch on a GPU cluster, I used knowledge distillation (often called teacher-student training). The idea is simple: you run a large, slow teacher model offline to generate clean separated audio from noisy mixes, then train a much smaller student model to reproduce those outputs fast enough for a phone.
 
 <img src="/assets/hearus/distillation.svg" alt="Teacher-student distillation diagram from a 200 MB offline teacher to a 14.5 MB mobile student" style="display: block; width: 100%; max-width: 680px; margin: 24px auto;" />
 
@@ -162,7 +162,7 @@ The entire codebase - training and distillation scripts, model export pipeline, 
 
 ## Wrapping up
 
-Building this showed me how close a small distilled model trained for under $50 can get to 200 MB offline voice separators - small and fast enough to run live on mobile, in both English and Bulgarian, while keeping every voiceprint private on-device.
+Building this showed me how close a small distilled model can get to 200 MB offline voice separators - small and fast enough to run live on mobile, in both English and Bulgarian, while keeping every voiceprint private on-device.
 
 Using the app in real rooms also made the next steps clear:
 

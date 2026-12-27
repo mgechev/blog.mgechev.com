@@ -254,7 +254,7 @@ You can find the model and the application on <a href="https://github.com/mgeche
 <li>Training a compact model designed specifically for mobile neural hardware and echoey rooms solved both issues. It stays at 22.9 MB total, processes 0.3 seconds of audio in 91 milliseconds, uses a permissive Apache-2.0 license, and keeps the highest word clarity of any tested model in echoey rooms (33% offline and 27% live).</li>
 </ul>
 <h2 id="building-the-model">Building the model</h2>
-<p>Instead of training a massive separator from scratch on a GPU cluster, I used knowledge distillation (often called teacher-student training). The idea is simple: you run a large, slow teacher model offline to generate clean separated audio from noisy mixes, then train a much smaller student model to reproduce those outputs fast enough for a phone. The entire training and distillation run cost about $47 on rented RTX 4090 GPUs.</p>
+<p>Instead of training a massive separator from scratch on a GPU cluster, I used knowledge distillation (often called teacher-student training). The idea is simple: you run a large, slow teacher model offline to generate clean separated audio from noisy mixes, then train a much smaller student model to reproduce those outputs fast enough for a phone.</p>
 <img src="/assets/hearus/distillation.svg" alt="Teacher-student distillation diagram from a 200 MB offline teacher to a 14.5 MB mobile student" style="display: block; width: 100%; max-width: 680px; margin: 24px auto;" />
 <h3 id="teacher-model">Teacher model</h3>
 <p>Rather than training a teacher myself, I combined proven open-source Apache-2.0 models into a 200 MB offline pipeline:</p>
@@ -294,7 +294,7 @@ You can find the model and the application on <a href="https://github.com/mgeche
 <p>To test the model in real conversations, I wrapped the Rust audio engine and CoreML model in a native SwiftUI mobile app (alongside a desktop build). Everything runs locally on the phone - no accounts, no cloud servers, and no audio leaves your device.</p>
 <p>The entire codebase - training and distillation scripts, model export pipeline, Rust audio engine, and mobile app - is open source on <a href="https://github.com/mgechev/hear-us">my GitHub account</a>. It is still a work in progress and needs plenty of real-world polishing.</p>
 <h2 id="wrapping-up">Wrapping up</h2>
-<p>Building this showed me how close a small distilled model trained for under $50 can get to 200 MB offline voice separators - small and fast enough to run live on mobile, in both English and Bulgarian, while keeping every voiceprint private on-device.</p>
+<p>Building this showed me how close a small distilled model can get to 200 MB offline voice separators - small and fast enough to run live on mobile, in both English and Bulgarian, while keeping every voiceprint private on-device.</p>
 <p>Using the app in real rooms also made the next steps clear:</p>
 <ul>
 <li>Lower latency for lip-sync. Right now there is about half a second of delay between someone speaking and hearing them in your headphones, mostly because the model processes audio in overlapping chunks. That works fine for listening, though it is noticeable when watching someone&rsquo;s lips move across a table. Redesigning the model to process tiny slices immediately without waiting for future audio (aiming for under 30 milliseconds) is the biggest next step.</li>
