@@ -17,6 +17,18 @@ layout: page
         </p>
       </section>
     </section>
+    <section class="timeline-event">
+      <h1>Revive Graduates to a Community Organization</h1>
+      <section>
+        <img src="/images/story/revive-community.jpg">
+        <p>
+          In September 2026, <a href="https://github.com/revive-lint/revive">revive</a> officially migrated from my personal GitHub account to its own community-maintained <a href="https://github.com/revive-lint/revive/pull/1806"><code>revive-lint</code> organization</a>.
+        </p>
+        <p>
+          What started back in 2018 as a side project to brush up on my Go skills grew into a cornerstone of the Go ecosystem - with over 5,500 GitHub stars, 160+ contributors, and 100+ lint rules used by projects like Kubernetes, etcd, Grafana, TiDB, Uber's Cadence, Gitea, and Milvus. Seeing an open-source project outgrow its creator and thrive under dedicated community maintainers is one of the best feelings in software engineering.
+        </p>
+      </section>
+    </section>
   </section>
   <section class="timeline-period" id="year-2025">
     <header class="timeline-header">2025</header>
@@ -74,6 +86,18 @@ layout: page
         </p>
         <p>
           The recognition came from leading the Angular framework and contributing to the Web strategy at Google, defining our framework narrative. It involved a lot of strategic work, a lot of collaboration, and a lot of learning. The more I grow in my career, the more I understand that the domain expertise is just a part of the job - interpersonal communication, empathy, and care for others is what matter a lot.
+        </p>
+      </section>
+    </section>
+    <section class="timeline-event">
+      <h1>Kubernetes Adopts Revive</h1>
+      <section>
+        <img src="/images/story/revive-kubernetes.jpg">
+        <p>
+          In October 2023, <a href="https://github.com/kubernetes/kubernetes/pull/121504">Kubernetes enabled <code>revive</code></a> in its <code>golangci-lint</code> configuration to enforce Go style and documentation rules across the codebase.
+        </p>
+        <p>
+          That was a surreal full-circle moment for me. When I first launched <code>revive</code> in 2018, Kubernetes was the exact codebase I used to benchmark its performance against <code>golint</code> - never imagining that five years later Kubernetes itself would adopt it.
         </p>
       </section>
     </section>
@@ -152,6 +176,18 @@ layout: page
         </p>
         <p>
           The recognition came from my efforts on improving the debugging experience in Angular and the Web, leading the DevRel team and growing it, contributing to the implementation of Core Web Vitals, developing tools and educational materials around performance and productivity, and driving cross-team collaborations.
+        </p>
+      </section>
+    </section>
+    <section class="timeline-event">
+      <h1>Revive Becomes the Replacement for golint</h1>
+      <section>
+        <img src="/images/story/revive-golint.jpg">
+        <p>
+          In May 2021, the Go team officially <a href="https://github.com/golang/lint/commit/6edffad5e6160f5949cdefc81710b2706fbcd4f6">froze and archived <code>golint</code></a>. Two days later, <code>golangci-lint</code> <a href="https://github.com/golangci/golangci-lint/pull/1965">deprecated <code>golint</code></a> and explicitly named <code>revive</code> as its replacement, shipping the change in <a href="https://github.com/golangci/golangci-lint/releases/tag/v1.41.0">v1.41.0</a> in June.
+        </p>
+        <p>
+          That was a major inflection point for the project. Almost overnight, Go teams migrating off <code>golint</code> in CI started adopting <code>revive</code> as their default style linter, accelerating its community growth and rule ecosystem.
         </p>
       </section>
     </section>
