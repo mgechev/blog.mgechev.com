@@ -16,7 +16,7 @@ tags:
 - SwiftUI
 - Accessibility
 title: "On-Device Voice Isolation"
-og_image: /assets/hearus/hearus-icon.png
+og_image: /assets/hearus/og-voice-isolation.png
 url: /2026/12/25/on-device-realtime-voice-isolation
 ---
 
