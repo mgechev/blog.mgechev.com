@@ -132,22 +132,29 @@ function istftReflect(spec, outLen) {
   return out;
 }
 
-function lowBandRatio(spec) {
-  const plane = N_BINS * N_FRAMES;
+/**
+ * Strict male fundamental band ratio: bins 3..5 (~94-156 Hz) vs bins 3..18 (~94-563 Hz)
+ * averaged across the entire stitched clip so Speaker 1 is always Male and Speaker 2 is always Female.
+ */
+function maleBandRatioWav(wav) {
+  const re = new Float32Array(N_FFT);
+  const im = new Float32Array(N_FFT);
   let lowE = 0;
-  let midE = 0;
-  for (let f = 3; f <= 24; f++) {
-    let e = 0;
-    const row = f * N_FRAMES;
-    for (let t = 0; t < N_FRAMES; t++) {
-      const r = spec[row + t];
-      const im = spec[plane + row + t];
-      e += r * r + im * im;
+  let totalE = 0;
+  const stride = 512; // fast non-overlapping sweep across full clip
+  for (let start = 0; start + N_FFT <= wav.length; start += stride) {
+    for (let i = 0; i < N_FFT; i++) {
+      re[i] = wav[start + i] * HANN[i];
+      im[i] = 0;
     }
-    if (f <= 7) lowE += e;
-    else midE += e;
+    fftInPlace(re, im, false);
+    for (let f = 3; f <= 18; f++) {
+      const e = re[f] * re[f] + im[f] * im[f];
+      if (f <= 5) lowE += e;
+      totalE += e;
+    }
   }
-  return lowE / (lowE + midE + 1e-12);
+  return lowE / (totalE + 1e-12);
 }
 
 let ortLoaded = false;
@@ -249,12 +256,7 @@ self.onmessage = async (ev) => {
         let a = stems[0];
         let b = stems[1];
 
-        if (wIdx === 0) {
-          if (lowBandRatio(specs[1]) > lowBandRatio(specs[0])) {
-            a = stems[1];
-            b = stems[0];
-          }
-        } else {
+        if (wIdx > 0) {
           let corrDirect = 0;
           let corrSwap = 0;
           const prevEnd = starts[wIdx - 1] + WIN_SAMPLES;
@@ -309,16 +311,24 @@ self.onmessage = async (ev) => {
         out2[i] = Math.max(-0.98, Math.min(0.98, out2[i] * scale));
       }
 
+      // Assign Track 1 = Male (deeper fundamental 94-156 Hz), Track 2 = Female
+      let final1 = out1;
+      let final2 = out2;
+      if (maleBandRatioWav(out2) > maleBandRatioWav(out1)) {
+        final1 = out2;
+        final2 = out1;
+      }
+
       self.postMessage(
         {
           type: 'done',
           jobId,
-          stem0: out1,
-          stem1: out2,
+          stem0: final1,
+          stem1: final2,
           avgWindowMs: totalMs / starts.length,
           totalMs,
         },
-        [out1.buffer, out2.buffer],
+        [final1.buffer, final2.buffer],
       );
     }
   } catch (err) {

@@ -25,7 +25,7 @@ export class BrowserHearUsEngine {
     this.nextJobId = 1;
     this.pending = new Map();
     this.modelUrl = new URL(`${assetBase}/voicelock_pit_int8.onnx`, window.location.href).href;
-    this.workerUrl = new URL(`${assetBase}/hearus-onnx-worker.js?rev=2`, window.location.href).href;
+    this.workerUrl = new URL(`${assetBase}/hearus-onnx-worker.js?rev=3`, window.location.href).href;
   }
 
   _ensureWorker() {

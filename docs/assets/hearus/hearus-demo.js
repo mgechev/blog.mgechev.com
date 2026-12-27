@@ -14,7 +14,7 @@ import {
   WIN_SAMPLES,
   downsampleTo16k,
   isOnnxSupported,
-} from './hearus-onnx.js?rev=4';
+} from './hearus-onnx.js?rev=5';
 
 function el(tag, cls, text = null) {
   const n = document.createElement(tag);
@@ -132,6 +132,7 @@ export function mountHearUsDemo(root, assetBase) {
   // { en?: { mixPcm, s1Pcm, s2Pcm, duration, source: 'onnx'|'fallback', avgMs, mixBuf?, s1Buf?, s2Buf? } }
   const sampleData = {};
   const prepJobs = {};
+  const prepProgress = {}; // Latest progress message per language (for silent background pre-separation)
 
   // Web Audio graph (created only inside user click handler for iOS Safari)
   let audioCtx = null;
@@ -360,32 +361,57 @@ export function mountHearUsDemo(root, assetBase) {
     return !busyStatus && Boolean(sampleData[mode]?.s1Pcm && sampleData[mode]?.s2Pcm);
   }
 
-  async function prepareSampleLanguage(lang) {
+  async function prepareSampleLanguage(lang, { silent = false } = {}) {
     if (sampleData[lang]?.s1Pcm && sampleData[lang]?.s2Pcm) {
-      if (mode === lang) {
+      if (!silent && mode === lang) {
         busyStatus = null;
         updateUi();
       }
       return sampleData[lang];
     }
-    if (prepJobs[lang]) return prepJobs[lang];
 
-    if (mode === lang) {
-      busyStatus = lang === 'bg' ? 'Loading Bulgarian audio...' : 'Loading English audio...';
+    // If a background pre-separation job is already running for this language,
+    // simply attach to its progress and wait for it instead of restarting.
+    if (prepJobs[lang]) {
+      if (!silent && mode === lang) {
+        busyStatus = prepProgress[lang] || 'Separating audio...';
+        updateUi();
+      }
+      try {
+        return await prepJobs[lang];
+      } finally {
+        if (!silent && mode === lang && sampleData[lang]?.s1Pcm) {
+          busyStatus = null;
+          updateUi();
+        }
+      }
+    }
+
+    const setLangProgress = (msg) => {
+      prepProgress[lang] = msg;
+      if (mode === lang && (!silent || busyStatus !== null)) {
+        busyStatus = msg;
+        updateUi();
+      }
+    };
+
+    if (!silent && mode === lang) {
+      busyStatus = onnxEngine.ready
+        ? lang === 'bg'
+          ? 'Separating Bulgarian...'
+          : 'Separating English...'
+        : 'Loading 8.3 MB model...';
       updateUi();
     }
 
     prepJobs[lang] = (async () => {
       const mixWav = await fetchPcm16Wav(`${assetBase}/demo_${lang}_mix.wav?rev=4`);
-      timeDur.textContent = fmtTime(Math.round(mixWav.duration));
+      if (mode === lang) timeDur.textContent = fmtTime(Math.round(mixWav.duration));
 
       if (!onnxUnavailable) {
         try {
           const res = await onnxEngine.separateClip(mixWav.pcm, (msg) => {
-            if (mode === lang) {
-              busyStatus = msg;
-              updateUi();
-            }
+            setLangProgress(msg);
           });
           sampleData[lang] = {
             mixPcm: mixWav.pcm,
@@ -402,10 +428,7 @@ export function mountHearUsDemo(root, assetBase) {
         }
       }
 
-      if (mode === lang) {
-        busyStatus = 'Loading fallback tracks...';
-        updateUi();
-      }
+      setLangProgress('Loading fallback tracks...');
       const [w1, w2] = await Promise.all([
         fetchPcm16Wav(`${assetBase}/demo_${lang}_speaker1.wav?rev=4`),
         fetchPcm16Wav(`${assetBase}/demo_${lang}_speaker2.wav?rev=4`),
@@ -421,7 +444,7 @@ export function mountHearUsDemo(root, assetBase) {
       return sampleData[lang];
     })()
       .catch((err) => {
-        if (mode === lang) {
+        if (!silent && mode === lang) {
           busyStatus = err?.message || 'Load failed';
           updateUi();
         }
@@ -429,13 +452,22 @@ export function mountHearUsDemo(root, assetBase) {
       })
       .finally(() => {
         delete prepJobs[lang];
+        delete prepProgress[lang];
         if (mode === lang && sampleData[lang]?.s1Pcm) {
           busyStatus = null;
           updateUi();
         }
       });
 
-    return prepJobs[lang];
+    const result = await prepJobs[lang];
+
+    // Once the active language finishes, silently pre-separate the other language in the
+    // background worker using the already-loaded ONNX model so switching tabs is instant.
+    const otherLang = lang === 'en' ? 'bg' : 'en';
+    if (!sampleData[otherLang]?.s1Pcm && !prepJobs[otherLang]) {
+      void prepareSampleLanguage(otherLang, { silent: true }).catch(() => {});
+    }
+    return result;
   }
 
   // --- Web Audio Playback (initialized strictly inside user gesture for iOS Safari) ---
@@ -709,7 +741,7 @@ export function mountHearUsDemo(root, assetBase) {
     mainMeter.wrap.dataset.inactive = String(!playing);
 
     if (loading) {
-      heroStateText.textContent = 'Loading...';
+      heroStateText.textContent = onnxEngine.ready ? 'Separating...' : 'Loading...';
     } else if (micBlocked) {
       heroStateText.textContent = 'Unavailable';
     } else {
@@ -737,7 +769,9 @@ export function mountHearUsDemo(root, assetBase) {
     } else {
       heroSummary.textContent = audioReady
         ? 'Tap play, then toggle Isolate'
-        : 'Tap play to load model & start';
+        : onnxEngine.ready
+          ? 'Tap play to separate & start'
+          : 'Tap play to load model & start';
     }
 
     if (busyStatus) {
