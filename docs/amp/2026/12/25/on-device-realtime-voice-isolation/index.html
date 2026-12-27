@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html ⚡="" amp="">
+  <head><meta charset="utf-8"><script async src="https://cdn.ampproject.org/v0.js"></script>
+    
+<meta name="pinterest" content="nopin">
+<meta name="viewport" content="width=device-width,minimum-scale=1,initial-scale=1">
+<meta name="theme-color" content="#263238">
+
+<meta name="generator" content="Hugo 0.91.2">
+
+<link rel="apple-touch-icon" href="https://blog.mgechev.com/images/logo.png">
+
+
+<link rel="canonical" href="https://blog.mgechev.com/2026/12/25/on-device-realtime-voice-isolation/">
+
+
+    
+    <style amp-custom=""></style>
+    
+    <title>On-Device Voice Isolation - Minko Gechev&apos;s blog</title>
+    <style amp-boilerplate="">body{-webkit-animation:-amp-start 8s steps(1,end) 0s 1 normal both;-moz-animation:-amp-start 8s steps(1,end) 0s 1 normal both;-ms-animation:-amp-start 8s steps(1,end) 0s 1 normal both;animation:-amp-start 8s steps(1,end) 0s 1 normal both}@-webkit-keyframes -amp-start{from{visibility:hidden}to{visibility:visible}}@-moz-keyframes -amp-start{from{visibility:hidden}to{visibility:visible}}@-ms-keyframes -amp-start{from{visibility:hidden}to{visibility:visible}}@-o-keyframes -amp-start{from{visibility:hidden}to{visibility:visible}}@keyframes -amp-start{from{visibility:hidden}to{visibility:visible}}</style><noscript><style amp-boilerplate="">body{-webkit-animation:none;-moz-animation:none;-ms-animation:none;animation:none}</style></noscript>
+    
+    <script async custom-element="amp-analytics" src="https://cdn.ampproject.org/v0/amp-analytics-0.1.js"></script>
+    
+    
+<meta name="description" content="You can find the model and the application on GitHub.  This project is inspired by a very close family member of mine who has hearing problems. In a quiet living room, one-on-one conversations just need sound amplification, which hearing aids handle well. As soon as we sit down in a restaurant or at a family dinner with overlapping voices and background noise, everything blurs together. Standard hearing aids amplify the whole room, so clinking plates and the table behind you end up just as loud as the person sitting across from you.">
+
+<meta property="og:title" content="On-Device Voice Isolation - Minko Gechev&apos;s blog">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://blog.mgechev.com/2026/12/25/on-device-realtime-voice-isolation/">
+<meta property="og:site_name" content="Minko Gechev&apos;s blog">
+<meta property="og:description" content="You can find the model and the application on GitHub.  This project is inspired by a very close family member of mine who has hearing problems. In a quiet living room, one-on-one conversations just need sound amplification, which hearing aids handle well. As soon as we sit down in a restaurant or at a family dinner with overlapping voices and background noise, everything blurs together. Standard hearing aids amplify the whole room, so clinking plates and the table behind you end up just as loud as the person sitting across from you.">
+<meta property="og:locale" content="ja_JP">
+
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="Minko Gechev&apos;s blog">
+<meta name="twitter:url" content="https://blog.mgechev.com/2026/12/25/on-device-realtime-voice-isolation/">
+<meta name="twitter:title" content="On-Device Voice Isolation - Minko Gechev&apos;s blog">
+<meta name="twitter:description" content="You can find the model and the application on GitHub.  This project is inspired by a very close family member of mine who has hearing problems. In a quiet living room, one-on-one conversations just need sound amplification, which hearing aids handle well. As soon as we sit down in a restaurant or at a family dinner with overlapping voices and background noise, everything blurs together. Standard hearing aids amplify the whole room, so clinking plates and the table behind you end up just as loud as the person sitting across from you.">
+
+
+<script type="application/ld+json">
+  {
+    "@context": "http://schema.org",
+    "@type": "NewsArticle",
+    "mainEntityOfPage": {
+      "@type": "WebPage",
+      "@id":"https:\/\/blog.mgechev.com\/"
+    },
+    "headline": "On-Device Voice Isolation - Minko Gechev\u0027s blog",
+    "datePublished": "2026-12-25T00:00:00JST",
+    "dateModified": "2026-12-25T00:00:00JST",
+    "author": {
+      "@type": "Person",
+      "name": "Minko Gechev\u0027s blog"
+    },
+    "publisher": {
+      "@type": "Organization",
+      "name": "Minko Gechev\u0027s blog",
+      "logo": {
+        "@type": "ImageObject",
+        "url": "https:\/\/blog.mgechev.com\/images/logo.png",
+        "width": 600,
+        "height": 60
+      }
+    },
+    "description": "You can find the model and the application on GitHub.  This project is inspired by a very close family member of mine who has hearing problems. In a quiet living room, one-on-one conversations just need sound amplification, which hearing aids handle well. As soon as we sit down in a restaurant or at a family dinner with overlapping voices and background noise, everything blurs together. Standard hearing aids amplify the whole room, so clinking plates and the table behind you end up just as loud as the person sitting across from you."
+  }
+</script>
+
+
+    <style amp-custom="">
+      html { font-size: 18px;}@media (max-width: 768px) { html { font-size: 15px; }}body { font-family: Lato,'Hiragino Kaku Gothic Pro',メイリオ,Meiryo,sans-serif; font-size: inherit; margin: 0; color: #263238;}html, body { margin: 0;}a { text-decoration: none; color: #e91e63;}p { margin: 0;}ul,ol { margin: 0; padding: 0;}h1, h2, h3, h4, h5, h6 { margin: 0; font-weight: 700;}h1 { font-size: 1.8rem; line-height: 2rem; margin: 1.5rem 0; }h2 { font-size: 1.4rem; line-height: 2rem; margin: 1.5rem 0; }h3 { font-size: 1.2rem; line-height: 1.5rem; margin: 1.5rem 0; }h4, h5, h6 { font-size: 1rem; line-height: 1.5rem; margin: 1.5rem 0; }.clearfix::after { content: ''; display: block; clear: both;}main { display: block;}/* Layouts */.l-header { padding: .5rem 0; margin-bottom: 2rem; border-bottom: 1px dashed #cfd8dc; text-align: center;}.l-footer { font-size: .8rem; padding: 1rem 0; border-top: 1px dashed #cfd8dc;}.l-container { max-width: 42rem; margin: 0 auto; padding: 0 1rem;}/* Parts:logo */.p-logo { font-family: Lobster, cursive;}.p-logo a { color: #000; font-size: 1.6rem; line-height: 2rem;}/* Parts:section */section { border-top: 2px solid #eceff1; padding: 1.5rem 0;}section>header { text-transform: uppercase; font-weight: 700; margin-bottom: 2rem; text-align: center;}section>header span { display: inline-block; background-color: #000; color: #fff; letter-spacing: 3px; font-size: .7rem; padding: .5rem .75rem;}/* Parts:facts */.p-facts { list-style: none; font-size: .8rem; margin-bottom: 1rem;}.p-facts:last-child { margin-bottom: 0;}.p-facts li { display: inline-block; margin-right: .5rem; text-transform: uppercase;}.p-facts li header { margin-bottom: .25rem; font-weight: 700;}.p-facts li header a { color: #000; text-decoration: underline;}.p-facts li li { display: inline-block; margin-right: .5rem;}.p-facts li li::after { content: ',';}.p-facts li li:last-child::after { content: '';}/* Parts:crumb */.p-crumb { list-style: none; margin-bottom: 1rem; font-size: .8rem; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;}.p-crumb:last-child { margin-bottom: 0;}.p-crumb li { display: inline;}.p-crumb li::after { content: '›'; margin: 0 .5rem;}.p-crumb li:last-child::after { content: '';}/* Parts:page-title */.p-page-title { margin-bottom: 2rem;}.p-page-title .title { margin-bottom: .5rem;}/* Parts:share */.p-share { margin-bottom: 1.5rem;}.p-share a { display: inline-block; text-align: center; padding: .5rem .5rem; margin-right: .25rem; font-size: .6rem; background-color: #eceff1; font-weight: 700k}.p-share a.ht { color: #00a4de; }.p-share a.fb { color: #3b5998; }.p-share a.tw { color: #1da1f2; }.p-share a.gp { color: #dd4b39; }.p-share a.ln { color: #00c300; }.p-share a.ht::before { content: 'Hatena'; }.p-share a.fb::before { content: 'Facebook'; }.p-share a.tw::before { content: 'Twitter'; }.p-share a.gp::before { content: 'Google+'; }.p-share a.ln::before { content: 'LINE'; }/* Parts:terms */.p-terms { padding-left: 2rem;}/* Parts:paginator */.p-paginator { text-align: center; margin-bottom: 3rem; padding-top: 2rem;}.p-paginator a { display: inline-block; border: 2px solid #eceff1; color: #263238; line-height: 2rem; padding: 0 1rem;}/* Parts:article */.p-articles { list-style: none;}.p-articles>li { margin-bottom: 1.5rem; padding-bottom: 1.5rem; border-bottom: 1px dashed #cfd8dc;}.p-articles>li:last-child { border-bottom: none; padding-bottom: 0;}.p-articles.thin>li { margin-bottom: 1rem; padding-bottom: 1rem;}article .article-header { display: table-cell; height: 6rem; vertical-align: middle;}article .title { margin: 0; margin-bottom: .5rem; font-size: 1.4rem; line-height: 2rem;}article .title a { color: #000;}article .header-wrapper { margin-bottom: 1.5rem;}article .thumbnail { display: none;}article .summary { margin-bottom: 1.5rem;}article .readmore { text-align: center;}article .readmore a { font-size: .8rem; color: #000; text-decoration: underline;}article.li.sm .header-wrapper { margin-bottom: 0;}.article-body h2 { padding: 1rem 0; border-bottom: 2px solid #eceff1;}.article-body h2:first-child { margin-top: 0; }.article-body h3 { color: #cddc39;}.article-body h4 { border-left: solid .25rem #cddc39; padding: 0 .5rem;}.article-body p { margin: 1.5rem 0; line-height: 1.5rem;}.article-body a { text-decoration: underline;}.article-body ul,.article-body ol { padding-left: 1.5rem;}.article-body code { display: inline-block; font-family: Menlo, consolas, monospace; background-color: #eceff1; font-size: .8rem; padding: 0 .5rem; line-height: 1.5rem;}.article-body pre { margin: 1.5rem 0; padding: 1.5rem; font-size: .8rem; background-color: #263238; color: #fff; overflow: auto;}.article-body pre code { background-color: transparent;}.article-body blockquote { margin: 1.5rem 0; padding: .5rem 0; font-size: .8rem; border-top: 1px solid #eceff1; border-bottom: 1px solid #eceff1; color: #607d8b;}.article-body blockquote p { margin: .5rem 0; line-height: 1rem;}.article-body strong { box-shadow: 0 -.5rem 0 0 #f06292 inset;}.article-body em { font-style: normal; font-weight: 700; color: #ff5722;}.article-body figure { margin: 1.5rem -2rem; }.article-body figure.left,.article-body figure.right { width: 15rem; height: 12rem; margin-top: 0; margin-left: 0; margin-right: 0;}.article-body figure.left { float: left; margin-right: 1rem; margin-left: -2rem; }.article-body figure.right { float: right; margin-left: 1rem; margin-right: -2rem; }@media (max-width: 768px) { .article-body figure { margin: 1.5rem -1rem; } .article-body figure.left, .article-body figure.right { float: none; margin: 0 -1rem; width: auto; height: auto; }}.article-body figcaption { padding: .5rem 0; font-size: .8rem; text-align: center;}.article-body figcaption a { color: #263238;}img { max-width: 100%;}
+
+      
+    </style>
+  </head>
+
+  <body>
+    
+    
+    <amp-analytics type="googleanalytics" id="analytics1">
+      <script type="application/json">
+        {
+          "vars": {
+            "account": "UA-18060688-3"
+          },
+          "triggers": {
+            "trackPageview": {
+              "on": "visible",
+              "request": "pageview"
+            }
+          }
+        }
+      </script>
+    </amp-analytics>
+    
+    
+
+    <header class="l-header">
+      <div class="l-container">
+        <div class="h-logo p-logo">
+          <a href="https://blog.mgechev.com/" class="h-logo">Minko Gechev&apos;s blog</a>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      
+<div class="l-container">
+  <article class="single article-165396e639bca132af793491d37e8b55">
+  <div class="header-wrapper">
+    <a href="https://blog.mgechev.com/2026/12/25/on-device-realtime-voice-isolation/" class="thumbnail" title="On-Device Voice Isolation"></a>
+    <header class="article-header">
+      <div class="clearfix">
+        <h1 class="title">On-Device Voice Isolation</h1>
+        <ul class="p-facts">
+          <li><time datetime="2026-12-25T00:00:00JST">Dec 25, 2026</time></li>
+          <li><a href="https://blog.mgechev.com/post/">post</a></li>
+          
+        </ul>
+      </div>
+    </header>
+  </div>
+
+  <aside class="p-share">
+  <a href="http://www.facebook.com/sharer.php?u=https%3a%2f%2fblog.mgechev.com%2f2026%2f12%2f25%2fon-device-realtime-voice-isolation%2f&amp;t=On-Device%20Voice%20Isolation" title="Facebook&#x3067;&#x30B7;&#x30A7;&#x30A2;" class="fb" target="_blank" rel="nofollow"></a>
+  <a href="http://twitter.com/intent/tweet?url=https%3a%2f%2fblog.mgechev.com%2f2026%2f12%2f25%2fon-device-realtime-voice-isolation%2f&amp;text=On-Device%20Voice%20Isolation&amp;tw_p=tweetbutton" title="Twitter&#x3067;&#x30B7;&#x30A7;&#x30A2;" class="tw" target="_blank" rel="nofollow"></a>
+  <a href="https://plus.google.com/share?url=https%3a%2f%2fblog.mgechev.com%2f2026%2f12%2f25%2fon-device-realtime-voice-isolation%2f" title="Google Plus&#x3067;&#x30B7;&#x30A7;&#x30A2;" class="gp" target="_blank" rel="nofollow"></a>
+</aside>
+
+
+  <div class="article-body"><div style="padding: 15px; margin-bottom: 20px; border-radius: 5px; background-color:rgb(241 255 240); border: 1px solid #e9e9e9;">
+You can find the model and the application on <a href="https://github.com/mgechev/hear-us">GitHub</a>.
+</div>
+<p>This project is inspired by a very close family member of mine who has hearing problems. In a quiet living room, one-on-one conversations just need sound amplification, which hearing aids handle well. As soon as we sit down in a restaurant or at a family dinner with overlapping voices and background noise, everything blurs together. Standard hearing aids amplify the whole room, so clinking plates and the table behind you end up just as loud as the person sitting across from you.</p>
+<p>I wanted to see if I could build a mobile app so we can have clear conversations even in noisy rooms. The goal is to run a near-real-time voice isolation model directly on the phone. It separates overlapping voices, recognizes who is talking, lets you focus on one person or mix multiple speakers together, and cancels your own voice so you don&#x2019;t hear a delayed echo of yourself in your headphones.</p>
+<p>I trained the model on datasets in English and Bulgarian. As it turns out, the language of the training data matters a lot more for voice isolation than I initially expected - we&#x2019;ll look at why right after the demo.</p>
+<h2 id="try-it-in-your-browser">Try it in your browser</h2>
+<p>Below is a mock of the app&#x2019;s interface adapted for this post. Press Play to listen to a noisy room with two people talking at once in English or Bulgarian, then turn on Isolate Voices to strip out the background noise and toggle Speaker 1, Speaker 2, or both together.</p>
+<p>The compressed 8.3 MB ONNX model runs directly in your browser and processes the audio locally on your device to produce the separated speaker tracks - both for the English and Bulgarian examples and when you switch to Live Mic with headphones plugged in. If your device does not support running the ONNX model in the browser, the demo automatically falls back to pre-separated audio files so you can still toggle each voice. No audio ever leaves your device.</p>
+
+<div id="hearus-live-demo" role="region" aria-label="Interactive landscape voice isolation demo in English, Bulgarian, and Live Microphone mode"></div>
+<h2 id="why-language-matters">Why language matters</h2>
+<p>At first glance, voice isolation sounds purely like a sound-filtering problem - separating one person&#x2019;s pitch from another&#x2019;s. If that were all it took, a model trained only on English would work equally well on every language.</p>
+<p>In reality, when two people speak over each other in a noisy cafe, their voices overlap across the exact same frequencies. To figure out which split second of sound belongs to Speaker A, Speaker B, or background noise, a neural network relies on how sentences are actually constructed in that language:</p>
+<ul>
+<li>How speech sounds connect to each other. Bulgarian consonant clusters, soft consonants, and vowel reductions flow differently from English ones.</li>
+<li>Rhythm and stress. Following a speaker&#x2019;s cadence across a whole phrase makes it much easier to stay locked onto them through a brief interruption or room echo.</li>
+<li>Sentence context. During training, we also guide the separator with <a href="https://huggingface.co/microsoft/wavlm-base-plus">WavLM</a>, a pretrained speech model that understands spoken sentences. Instead of only trying to match raw sound waves, the model learns to reconstruct coherent speech.</li>
+</ul>
+<p>When I first tested an English-only checkpoint on Bulgarian recordings, separation quality dropped noticeably and word endings got clipped. Training on Bulgarian recordings alongside English made Bulgarian conversations much cleaner without hurting English accuracy.</p>
+<h2 id="existing-models">Existing models</h2>
+<p>Before training my own model, I checked whether an existing open-source model could already run live on mobile and do a better job. If one already existed, there would be no reason to train a new one.</p>
+<p>I tested the top open models from Hugging Face across two approaches: speech separation models (which split a mixed recording into separate tracks for each speaker) and target speaker extraction models (which take a short voice sample of one person and pull out only them).</p>
+<p>Every model was tested on the same 45 unseen recordings from the LibriSpeech test set under three scenarios: two people talking in a quiet room, two people talking over heavy background noise, and two people talking in a noisy, echoey room (closest to a real restaurant or living room).</p>
+<p>To compare them, I looked at three things on Apple Silicon:</p>
+<ul>
+<li>Processing speed - how long the model takes to process a 0.3-second slice of audio. Anything under 0.3 seconds can keep up with a live conversation; anything slower falls behind.</li>
+<li>Cleanliness gain (measured in decibels, dB) - how much louder the target speaker becomes relative to the noise and other voices. Around +3 dB is a clear improvement, +10 dB is dramatically cleaner, and negative numbers mean the model actually made the audio worse than doing nothing.</li>
+<li>Word clarity (0% to 100%) - an automated intelligibility score (ESTOI) estimating how easy the words are to understand. Higher is better.</li>
+</ul>
+<style>
+.hu-table-wrap{width:100%;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;margin:18px 0 24px;border:1px solid #e2e8f0;border-radius:8px}
+.hu-table-wrap table{width:100%;margin:0;border-collapse:collapse;font-size:13.5px}
+.hu-table-wrap th,.hu-table-wrap td{padding:8px 10px;border-bottom:1px solid #e2e8f0;text-align:left;white-space:nowrap}
+.hu-table-wrap th{font-size:12px;text-transform:uppercase;letter-spacing:.03em;color:#475569;background:#f8fafc}
+</style>
+<h3 id="live-streaming-processing-03-second-slices">Live streaming (processing 0.3-second slices)</h3>
+<div class="hu-table-wrap">
+<table>
+<thead>
+<tr>
+<th style="text-align:left">Model</th>
+<th style="text-align:center">Size</th>
+<th style="text-align:center">Time per 0.3 s slice</th>
+<th style="text-align:center">Live on mobile?</th>
+<th style="text-align:center">Quiet room (gain / clarity)</th>
+<th style="text-align:center">Noisy room (gain / clarity)</th>
+<th style="text-align:center">Echoey noisy room (gain / clarity)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left">Raw audio (no model)</td>
+<td style="text-align:center">-</td>
+<td style="text-align:center">-</td>
+<td style="text-align:center">Baseline</td>
+<td style="text-align:center">0 dB / 56%</td>
+<td style="text-align:center">0 dB / 35%</td>
+<td style="text-align:center">0 dB / 20%</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>Our model</strong></td>
+<td style="text-align:center">22.9 MB</td>
+<td style="text-align:center">91 ms</td>
+<td style="text-align:center">Yes</td>
+<td style="text-align:center">+7.9 dB / 83%</td>
+<td style="text-align:center">+3.3 dB / 52%</td>
+<td style="text-align:center">+1.3 dB / 27%</td>
+</tr>
+<tr>
+<td style="text-align:left">Conv-TasNet</td>
+<td style="text-align:center">28.5 MB</td>
+<td style="text-align:center">103 ms</td>
+<td style="text-align:center">Yes (copyleft license)</td>
+<td style="text-align:center">+8.9 dB / 85%</td>
+<td style="text-align:center">+5.4 dB / 59%</td>
+<td style="text-align:center">-4.2 dB / 17%</td>
+</tr>
+<tr>
+<td style="text-align:left">WeSep BSRNN</td>
+<td style="text-align:center">115 MB</td>
+<td style="text-align:center">630 ms</td>
+<td style="text-align:center">No (2x too slow)</td>
+<td style="text-align:center">+14.0 dB / 89%</td>
+<td style="text-align:center">+2.0 dB / 44%</td>
+<td style="text-align:center">+0.3 dB / 21%</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h3 id="full-clip-offline-processing-4-second-clips-at-once">Full-clip offline (processing 4-second clips at once)</h3>
+<div class="hu-table-wrap">
+<table>
+<thead>
+<tr>
+<th style="text-align:left">Model</th>
+<th style="text-align:center">Size</th>
+<th style="text-align:center">Speed</th>
+<th style="text-align:center">Live on mobile?</th>
+<th style="text-align:center">Quiet room (gain / clarity)</th>
+<th style="text-align:center">Noisy room (gain / clarity)</th>
+<th style="text-align:center">Echoey noisy room (gain / clarity)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>Our model</strong></td>
+<td style="text-align:center">22.9 MB</td>
+<td style="text-align:center">91 ms per 0.3 s</td>
+<td style="text-align:center">Yes</td>
+<td style="text-align:center">+13.4 dB / 86%</td>
+<td style="text-align:center">+10.1 dB / 59%</td>
+<td style="text-align:center">+3.4 dB / 33%</td>
+</tr>
+<tr>
+<td style="text-align:left">Conv-TasNet</td>
+<td style="text-align:center">28.5 MB</td>
+<td style="text-align:center">103 ms per 0.3 s</td>
+<td style="text-align:center">Yes</td>
+<td style="text-align:center">+14.7 dB / 87%</td>
+<td style="text-align:center">+12.7 dB / 68%</td>
+<td style="text-align:center">+1.7 dB / 23%</td>
+</tr>
+<tr>
+<td style="text-align:left"><a href="https://huggingface.co/ferdinandl007/REAL-TSE-BSRNN-CoreML">REAL-TSE-BSRNN</a></td>
+<td style="text-align:center">57.2 MB</td>
+<td style="text-align:center">668 ms per 8 s window</td>
+<td style="text-align:center">No (8 s delay)</td>
+<td style="text-align:center">+13.8 dB / 85%</td>
+<td style="text-align:center">+4.4 dB / 48%</td>
+<td style="text-align:center">+1.2 dB / 20%</td>
+</tr>
+<tr>
+<td style="text-align:left"><a href="https://huggingface.co/yaleh/wesep-bsrnn-ecapa-onnx">WeSep BSRNN</a></td>
+<td style="text-align:center">115 MB</td>
+<td style="text-align:center">630 ms per 0.3 s</td>
+<td style="text-align:center">No (too slow)</td>
+<td style="text-align:center">+17.7 dB / 92%</td>
+<td style="text-align:center">+5.0 dB / 47%</td>
+<td style="text-align:center">+0.4 dB / 24%</td>
+</tr>
+<tr>
+<td style="text-align:left"><a href="https://huggingface.co/alibabasglab/MossFormer2_SS_16K">MossFormer2</a></td>
+<td style="text-align:center">253 MB</td>
+<td style="text-align:center">5.3 s per 4 s clip</td>
+<td style="text-align:center">No (too slow)</td>
+<td style="text-align:center">+20.6 dB / 94%</td>
+<td style="text-align:center">+16.0 dB / 79%</td>
+<td style="text-align:center">+2.1 dB / 32%</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Three findings made it clear that I needed to train a custom model:</p>
+<ul>
+<li>The strongest open models can&#x2019;t run live on mobile. Alibaba&#x2019;s <a href="https://huggingface.co/alibabasglab/MossFormer2_SS_16K">MossFormer2</a> produces impressive offline separation (+20.6 dB in quiet rooms and +16.0 dB in noisy rooms), though it weighs 253 MB and takes over 5 seconds to process a 4-second clip. Both BSRNN models rely on recurrent neural network layers that process audio one step at a time, which don&#x2019;t run well on mobile neural accelerators (like Apple&#x2019;s Neural Engine) and fall back to slow CPU execution.</li>
+<li>The only fast open alternative breaks down in real echoey rooms. <a href="https://huggingface.co/JorisCos/ConvTasNet_Libri2Mix_sepnoisy_16k">Conv-TasNet</a> is fast enough on CPU and actually beats our model when there is no room echo (+5.4 dB vs +3.3 dB live). Once you add realistic room echo, though, it drops to -4.2 dB and 17% clarity - worse than just listening to the raw microphone (20%). Its CC-BY-SA-4.0 share-alike license also makes mobile app store distribution complicated.</li>
+<li>Training a compact model designed specifically for mobile neural hardware and echoey rooms solved both issues. It stays at 22.9 MB total, processes 0.3 seconds of audio in 91 milliseconds, uses a permissive Apache-2.0 license, and keeps the highest word clarity of any tested model in echoey rooms (33% offline and 27% live).</li>
+</ul>
+<h2 id="building-the-model">Building the model</h2>
+<p>Instead of training a massive separator from scratch on a GPU cluster, I used knowledge distillation (often called teacher-student training). The idea is simple: you run a large, slow teacher model offline to generate clean separated audio from noisy mixes, then train a much smaller student model to reproduce those outputs fast enough for a phone. The entire training and distillation run cost about $47 on rented RTX 4090 GPUs.</p>
+<div id="hearus-distill-diagram" role="region" aria-label="Teacher-student distillation and on-device mobile architecture diagram"></div>
+<h3 id="teacher-model">Teacher model</h3>
+<p>Rather than training a teacher myself, I combined proven open-source Apache-2.0 models into a 200 MB offline pipeline:</p>
+<ul>
+<li><a href="https://huggingface.co/alibabasglab/MossFormer2_SS_16K">MossFormer2</a> (from Alibaba&#x2019;s <a href="https://github.com/modelscope/ClearerVoice-Studio">ClearerVoice-Studio</a>) to split overlapping speech into separate voice tracks.</li>
+<li><a href="https://github.com/modelscope/ClearerVoice-Studio">FRCRN</a> to strip out remaining background noise and room echo.</li>
+<li><a href="https://huggingface.co/Wespeaker/wespeaker-voxceleb-campplus">WeSpeaker CAM++</a> to compute voiceprints (compact numerical fingerprints of a speaker&#x2019;s voice) so we can tell who is talking on each track.</li>
+</ul>
+<p>This offline teacher is way too slow to run live on a phone, though it produces very clean reference tracks for training a lightweight student.</p>
+<h3 id="training-data">Training data</h3>
+<p>To prepare the student for messy real-world rooms instead of studio-clean recordings, I mixed multi-speaker clips across both languages with heavy acoustic variation:</p>
+<ul>
+<li>English speech from LibriSpeech and VCTK (covering diverse accents and microphones). We keep all evaluation speakers strictly out of training so the test measures how well the model generalizes to voices it has never heard before, rather than memorizing specific speakers from the training set.</li>
+<li>Bulgarian speech from Mozilla Common Voice and Google FLEURS, combined into overlapping two-speaker mixes with unseen Bulgarian speakers held out for testing for the same reason.</li>
+<li>Everyday background noise (from the WHAM! dataset), speakers overlapping at different loudness levels, and simulated room echoes ranging from small bedrooms to echoey cafes.</li>
+</ul>
+<h3 id="student-model">Student model</h3>
+<p>Incoming audio is sliced into short 1.6-second overlapping windows (updated roughly three times per second) and turned into a spectrogram - a visual map of which sound frequencies are active over time.</p>
+<p>The student model has about 6 million parameters and splits the spectrogram into frequency bands that are processed in parallel. Because it avoids recurrent layers completely, it maps cleanly to Apple&#x2019;s Neural Engine and exports to a 14.5 MB CoreML model that processes a 0.3-second audio slice in 91 milliseconds.</p>
+<p>Since the network outputs two separate voice tracks without knowing which person belongs in slot 1 versus slot 2, we train it using Permutation-Invariant Training: on each training example, the loss tries both possible assignments of the two outputs to the two real speakers and optimizes the better match.</p>
+<p>My first version scored well on standard audio benchmarks, though when I put on headphones and actually listened, voices sounded quiet and muffled. In the second version, I changed the training loss to pay extra attention to high-frequency consonants (sounds like &#x201C;s&#x201D;, &#x201C;f&#x201D;, &#x201C;t&#x201D;, and &#x201C;k&#x201D; that people with hearing loss struggle with most) and added the WavLM speech-context loss mentioned earlier. That fixed the volume drop, made speech sound much clearer and more natural, and pushed the 14.5 MB student past its own 200 MB teacher in noisy, echoey test rooms.</p>
+<h3 id="recognizing-speakers-and-muting-your-own-voice">Recognizing speakers and muting your own voice</h3>
+<p>Because the separator outputs two clean voice tracks rather than locking onto a single voice inside the neural network, multi-speaker mixing comes out naturally:</p>
+<ul>
+<li>Every half-second or so, a small companion model (WeSpeaker CAM++, 8.4 MB) computes a voiceprint for each active track and matches it against voices you&#x2019;ve saved on your phone. New voices only appear as session guests after two consistent detections, so a stray cough or background sound doesn&#x2019;t create fake speakers.</li>
+<li>In the app, you can tap one person to hear only them, pick multiple people to mix their clean voices together, or leave All Voices on to hear everyone without background noise.</li>
+<li>If you record 4 seconds of your own voice once, the app recognizes when you are speaking and mutes your own voice completely so you don&#x2019;t hear a distracting echo of yourself in your headphones.</li>
+</ul>
+<h2 id="the-app">The app</h2>
+<p>To test the model in real conversations, I wrapped the Rust audio engine and CoreML model in a native SwiftUI mobile app (alongside a desktop build). Everything runs locally on the phone - no accounts, no cloud servers, and no audio leaves your device.</p>
+<p>The entire codebase - training and distillation scripts, model export pipeline, Rust audio engine, and mobile app - is open source on <a href="https://github.com/mgechev/hear-us">my GitHub account</a>. It is still a work in progress and needs plenty of real-world polishing.</p>
+<h2 id="wrapping-up">Wrapping up</h2>
+<p>Building this showed me how close a small distilled model trained for under $50 can get to 200 MB offline voice separators - small and fast enough to run live on mobile, in both English and Bulgarian, while keeping every voiceprint private on-device.</p>
+<p>Using the app in real rooms also made the next steps clear:</p>
+<ul>
+<li>Lower latency for lip-sync. Right now there is about half a second of delay between someone speaking and hearing them in your headphones, mostly because the model processes audio in overlapping chunks. That works fine for listening, though it is noticeable when watching someone&#x2019;s lips move across a table. Redesigning the model to process tiny slices immediately without waiting for future audio (aiming for under 30 milliseconds) is the biggest next step.</li>
+<li>Harder real-world environments. Improving performance in loud restaurants, echoey kitchens, wind, and group conversations with three or more people talking at the same time.</li>
+<li>Pushing voice isolation further. Training on larger multilingual datasets, improving room-echo simulation, and tying more closely into mobile microphone beamforming and wireless earbud routing.</li>
+</ul>
+<p>If you&#x2019;re interested in on-device audio ML or hearing accessibility, feel free to check out the code on <a href="https://github.com/mgechev/hear-us">GitHub</a>.</p>
+<script type="module">
+import { mountHearUsDemo } from '/assets/hearus/hearus-demo.js?rev=11';
+import { mountDistillationDiagram } from '/assets/hearus/distillation-diagram.js?rev=3';
+
+const demoEl = document.getElementById('hearus-live-demo');
+if (demoEl) mountHearUsDemo(demoEl, '/assets/hearus');
+const diagEl = document.getElementById('hearus-distill-diagram');
+if (diagEl) mountDistillationDiagram(diagEl);
+</script>
+</div>
+
+  <aside class="p-share">
+  <a href="http://www.facebook.com/sharer.php?u=https%3a%2f%2fblog.mgechev.com%2f2026%2f12%2f25%2fon-device-realtime-voice-isolation%2f&amp;t=On-Device%20Voice%20Isolation" title="Facebook&#x3067;&#x30B7;&#x30A7;&#x30A2;" class="fb" target="_blank" rel="nofollow"></a>
+  <a href="http://twitter.com/intent/tweet?url=https%3a%2f%2fblog.mgechev.com%2f2026%2f12%2f25%2fon-device-realtime-voice-isolation%2f&amp;text=On-Device%20Voice%20Isolation&amp;tw_p=tweetbutton" title="Twitter&#x3067;&#x30B7;&#x30A7;&#x30A2;" class="tw" target="_blank" rel="nofollow"></a>
+  <a href="https://plus.google.com/share?url=https%3a%2f%2fblog.mgechev.com%2f2026%2f12%2f25%2fon-device-realtime-voice-isolation%2f" title="Google Plus&#x3067;&#x30B7;&#x30A7;&#x30A2;" class="gp" target="_blank" rel="nofollow"></a>
+</aside>
+
+
+  <footer class="article-footer">
+    <section>
+      <ol class="p-crumb">
+        <li><a href="https://blog.mgechev.com/">Minko Gechev&apos;s blog</a></li>
+        
+        <li itemscope="" itemtype="http://data-vocabulary.org/Breadcrumb"><a href="https://blog.mgechev.com/post/" itemprop="url"><span itemprop="title">post</span></a></li>
+        
+        <li>On-Device Voice Isolation</li>
+      </ol>
+
+      
+      
+      
+      <ul class="p-facts">
+        <li>
+          <header><a href="https://blog.mgechev.com/categories/">categories</a></header>
+          <ul>
+            
+            <li><a href="https://blog.mgechev.com/categories/Machine-Learning/">Machine Learning</a></li>
+            
+            <li><a href="https://blog.mgechev.com/categories/Audio/">Audio</a></li>
+            
+            <li><a href="https://blog.mgechev.com/categories/Mobile/">Mobile</a></li>
+            
+            <li><a href="https://blog.mgechev.com/categories/Accessibility/">Accessibility</a></li>
+            
+          </ul>
+        </li>
+      </ul>
+      
+      
+      
+      <ul class="p-facts">
+        <li>
+          <header><a href="https://blog.mgechev.com/tags/">tags</a></header>
+          <ul>
+            
+            <li><a href="https://blog.mgechev.com/tags/Machine-Learning/">Machine Learning</a></li>
+            
+            <li><a href="https://blog.mgechev.com/tags/Audio/">Audio</a></li>
+            
+            <li><a href="https://blog.mgechev.com/tags/PyTorch/">PyTorch</a></li>
+            
+            <li><a href="https://blog.mgechev.com/tags/CoreML/">CoreML</a></li>
+            
+            <li><a href="https://blog.mgechev.com/tags/ONNX/">ONNX</a></li>
+            
+            <li><a href="https://blog.mgechev.com/tags/SwiftUI/">SwiftUI</a></li>
+            
+            <li><a href="https://blog.mgechev.com/tags/Accessibility/">Accessibility</a></li>
+            
+          </ul>
+        </li>
+      </ul>
+      
+      
+    </section>
+  </footer>
+</article>
+
+
+
+  
+  
+  <section>
+    <header><span>Latests</span></header>
+    <ul class="p-articles thin">
+      <li><article class="li sm article-5ae47fe150f37d3aa54fbbb45170dfa2">
+  <div class="header-wrapper">
+    <a href="https://blog.mgechev.com/2026/12/23/cognitive-adaptive-ui-system1-system2/" class="thumbnail" title="Cognitive-Adaptive UIs"></a>
+    <header class="article-header">
+      <div class="clearfix">
+        <h2 class="title"><a href="https://blog.mgechev.com/2026/12/23/cognitive-adaptive-ui-system1-system2/">Cognitive-Adaptive UIs</a></h2>
+        <ul class="p-facts">
+          <li><time datetime="2026-12-23T00:00:00JST">Dec 23, 2026</time></li>
+          <li><a href="https://blog.mgechev.com/post/">post</a></li>
+          
+        </ul>
+      </div>
+    </header>
+  </div>
+</article>
+</li><li><article class="li sm article-8fc58cf1f42d25b0090d16bdef4c836c">
+  <div class="header-wrapper">
+    <a href="https://blog.mgechev.com/2026/12/21/sota-lung-screening/" class="thumbnail" title="SOTA Lung Sound Screening with Pretrained Audio Models"></a>
+    <header class="article-header">
+      <div class="clearfix">
+        <h2 class="title"><a href="https://blog.mgechev.com/2026/12/21/sota-lung-screening/">SOTA Lung Sound Screening with Pretrained Audio Models</a></h2>
+        <ul class="p-facts">
+          <li><time datetime="2026-12-21T00:00:00JST">Dec 21, 2026</time></li>
+          <li><a href="https://blog.mgechev.com/post/">post</a></li>
+          
+        </ul>
+      </div>
+    </header>
+  </div>
+</article>
+</li><li><article class="li sm article-5aa40de68a542fab9aa9853bd73d3c12">
+  <div class="header-wrapper">
+    <a href="https://blog.mgechev.com/2026/12/18/sota-realtime-guitar-tablature/" class="thumbnail" title="SOTA Real-Time Guitar Tablature with a 2D Harmonic-Axial Conformer"></a>
+    <header class="article-header">
+      <div class="clearfix">
+        <h2 class="title"><a href="https://blog.mgechev.com/2026/12/18/sota-realtime-guitar-tablature/">SOTA Real-Time Guitar Tablature with a 2D Harmonic-Axial Conformer</a></h2>
+        <ul class="p-facts">
+          <li><time datetime="2026-12-18T00:00:00JST">Dec 18, 2026</time></li>
+          <li><a href="https://blog.mgechev.com/post/">post</a></li>
+          
+        </ul>
+      </div>
+    </header>
+  </div>
+</article>
+</li>
+    </ul>
+  </section>
+  
+</div>
+
+
+    </main>
+
+    
+
+    <footer class="l-footer">
+      <div class="l-container">
+        <p><span class="h-logo">&#xA9; Minko Gechev&apos;s blog</span></p>
+      </div>
+    </footer>
+
+    <a href="#" class="p-movetop" title="&#x30DA;&#x30FC;&#x30B8;&#x4E0A;&#x90E8;&#x3078;&#x623B;&#x308B;" rel="nofollow"></a>
+  </body>
+</html>
+
