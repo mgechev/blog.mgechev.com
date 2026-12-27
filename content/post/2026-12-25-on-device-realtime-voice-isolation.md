@@ -17,7 +17,7 @@ tags:
 - Accessibility
 title: "On-Device Voice Isolation"
 og_image: /assets/hearus/hearus-icon.png
-url: /2026/12/25/hearus-realtime-voice-isolation
+url: /2026/12/25/on-device-realtime-voice-isolation
 ---
 
 <div style="padding: 15px; margin-bottom: 20px; border-radius: 5px; background-color:rgb(241 255 240); border: 1px solid #e9e9e9;">
